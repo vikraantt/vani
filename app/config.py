@@ -15,6 +15,11 @@ CLIENTS_FILE = ROOT / "clients.yaml"
 CLIENT_SECRET_FILE = ROOT / os.getenv("GOOGLE_CLIENT_SECRET_FILE", "client_secret.json")
 TOKEN_FILE = ROOT / "token.json"
 
+if not CLIENT_SECRET_FILE.exists() and os.getenv("GOOGLE_CLIENT_SECRET_JSON", "").strip():
+    CLIENT_SECRET_FILE.write_text(os.getenv("GOOGLE_CLIENT_SECRET_JSON", "").strip(), encoding="utf-8")
+if not TOKEN_FILE.exists() and os.getenv("GOOGLE_TOKEN_JSON", "").strip():
+    TOKEN_FILE.write_text(os.getenv("GOOGLE_TOKEN_JSON", "").strip(), encoding="utf-8")
+
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
 GROQ_CHAT_MODEL = os.getenv("GROQ_CHAT_MODEL", "openai/gpt-oss-120b")
 GROQ_FALLBACK_MODEL = os.getenv("GROQ_FALLBACK_MODEL", "openai/gpt-oss-20b")
