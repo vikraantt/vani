@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Vani</title>
+<link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+<link rel="icon" type="image/png" sizes="256x256" href="/static/favicon.png">
+<style>
+  :root {
+    /* Vani brand: black top bar, maroon accent (same as the main window) */
+    --bg: #f6f5f4; --panel: #ffffff; --line: #e7e4e2; --text: #1c1917; --muted: #736b66;
+    --accent: #8a1219; --accent2: #fbf2f2; --ok: #15803d; --err: #dc2626; --soft: #f3f1ef; --pink: #efd3d5;
+  }
+  * { box-sizing: border-box; }
+  /* one scrollbar for the whole Mini window; top bar and ask box stay pinned */
+  html { height: auto; overflow-y: auto; }
+  ::-webkit-scrollbar { width: 9px; } ::-webkit-scrollbar-thumb { background: #c9c3bf; border-radius: 6px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: #a8a09b; } ::-webkit-scrollbar-track { background: var(--bg); }
+  body { margin: 0; font: 13px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text);
+         display: flex; flex-direction: column; min-height: 100vh; }
+  button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+           border-radius: 8px; cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  /* top bar */
+  .top { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: #111; color: #fff; flex: none;
+         position: sticky; top: 0; z-index: 5; }
+  .brand { color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .client { flex: 1; min-width: 0; font-size: 12px; color: #b9b3ae; overflow: hidden; text-overflow: ellipsis;
+            white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #57534e; flex: none; }
+  .dot.live { background: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.3); }
+  .top button { padding: 1px 8px; font-size: 12px; line-height: 1.5; background: #2a2725; border-color: #3f3b38; color: #fff; }
+  .top button:hover { background: #3a3633; color: #fff; border-color: #57534e; }
+  /* views */
+  .view { flex: 1 0 auto; padding: 8px; }
+  .hd { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 8px 2px 4px; }
+  .hd:first-child { margin-top: 0; }
+  .qset { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px; margin-bottom: 7px;
+          box-shadow: 0 1px 2px rgba(28,25,23,.06); }
+  .qset.open { border-color: var(--pink); border-left: 4px solid var(--accent); }
+  .qset .meta { font-size: 11px; color: var(--muted); display: flex; gap: 6px; margin: 0 2px 3px; }
+  .qset .meta b { color: var(--accent); }
+  .qbtn { display: block; width: 100%; text-align: left; padding: 5px 7px; margin-top: 3px; line-height: 1.35; }
+  .qbtn.orig { font-weight: 600; background: var(--accent2); border-color: var(--pink); }
+  .qbtn.sug { background: var(--soft); border-color: transparent; }
+  .abody p.ans { font-size: 14px; } .abody p.ans > b:first-child, .abody p.say > b:first-child { display: block; font-size: 10px;
+    letter-spacing: .07em; text-transform: uppercase; color: var(--accent); }
+  .abody p.say { margin-top: 8px; padding: 7px 9px; background: var(--accent2); border: 1px solid var(--pink);
+    border-left: 4px solid var(--accent); border-radius: 8px; }
+  .abody p.say > b:first-child::before { content: "🗣 "; }
+  .qbtn.starter { background: var(--panel); }
+  .qbtn kbd { font: 600 10px system-ui; color: var(--accent); border: 1px solid var(--pink); border-radius: 3px;
+              padding: 0 4px; margin-right: 5px; background: #fff; }
+  .qset.done { opacity: .75; } .qset.done.open { border-width: 1px; border-color: var(--line); }
+  .timer { height: 3px; background: var(--line); border-radius: 2px; margin-top: 5px; overflow: hidden; }
+  .timer i { display: block; height: 100%; background: var(--accent); width: 100%; transition: width linear; }
+  .empty { color: var(--muted); text-align: center; padding: 14px 6px; font-size: 12px; }
+  /* answer */
+  .back { padding: 3px 9px; font-size: 12px; margin-bottom: 6px; }
+  .aq { font-weight: 600; margin: 0 0 2px; }
+  .clar { font-size: 11px; color: var(--muted); font-style: italic; margin-bottom: 4px; }
+  .abody { overflow-wrap: anywhere; } .abody p { margin: 4px 0; } .abody ul { margin: 4px 0; padding-left: 16px; }
+  .abody pre { white-space: pre-wrap; font-size: 11px; color: var(--muted); }
+  .abody.clip { max-height: 210px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 75%, transparent); }
+  .more { font-size: 12px; padding: 2px 9px; margin-top: 4px; }
+  .astat { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .tblwrap { overflow-x: auto; margin: 4px 0 6px; }
+  .tbltitle { font-size: 11px; font-weight: 600; color: var(--accent); margin: 4px 0 2px; }
+  table { border-collapse: collapse; font-size: 11px; width: 100%; }
+  th, td { border: 1px solid var(--line); padding: 2px 4px; text-align: right; white-space: nowrap; }
+  th { background: var(--soft); font-weight: 600; }
+  th:first-child, td:first-child { text-align: left; white-space: normal; }
+  td.up { color: var(--ok); font-weight: 600; } td.down { color: var(--err); font-weight: 600; }
+  td.yoy { color: var(--muted); }
+  tr.whyrow td { text-align: left; white-space: normal; background: var(--accent2); color: var(--text); }
+  .banner { display: none; margin: 0 0 6px; padding: 5px 8px; border-radius: 6px; background: var(--accent);
+            color: #fff; font-size: 12px; cursor: pointer; }
+  .banner.on { display: block; }
+  .askbar { position: sticky; bottom: 0; z-index: 5; flex: none; background: var(--panel); border-top: 1px solid var(--line);
+            padding: 6px 8px 5px; box-shadow: 0 -2px 8px rgba(28,25,23,.06); }
+  .askbar form { display: flex; gap: 6px; }
+  .askbar input { flex: 1; min-width: 0; font: inherit; color: var(--text); border: 1px solid #d6d1ce; border-radius: 999px;
+                  padding: 6px 11px; outline: none; background: #fff; }
+  .askbar input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(138,18,25,.12); }
+  .askbar button { border-radius: 999px; padding: 5px 13px; background: var(--accent); border-color: var(--accent); color: #fff;
+                   font-weight: 600; }
+  .askbar button:hover { color: #fff; background: #a51a22; }
+  .foot { font-size: 10.5px; color: var(--muted); padding: 3px 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="brand">वाणी Mini</span>
+  <span class="dot" id="dot" title="Not listening"></span>
+  <span class="client" id="client"></span>
+  <button type="button" id="full" title="Close Mini Vani and open the full वाणी window">⤢ Full</button>
+  <button type="button" id="close" title="Close Mini Vani">✕</button>
+</div>
+<div class="view" id="list"></div>
+<div class="view" id="answer" hidden>
+  <div class="banner" id="banner">🎧 New client question: tap to see it</div>
+  <button type="button" class="back" id="back">← Questions</button>
+  <div id="acard"></div>
+</div>
+<div class="askbar">
+  <form id="askform"><input type="text" id="q" placeholder="Type a question (English / Hindi / Hinglish)…" autocomplete="off">
+    <button type="submit">Ask</button></form>
+  <div class="foot" id="foot">Tap a question or type your own</div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+const STARTERS = [
+  "How are we doing compared to last year?",
+  "Why did our organic traffic decline this week?",
+  "Which pages are generating the most organic traffic?",
+  "Which keywords lost rankings?",
+  "How are branded vs non-branded clicks doing?",
+  "What did we discuss and promise in the last call?",
+];
+const st = {questions: [], cur: null, view: "list", info: {}};
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} :
+    {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  return r.json();
+}
+
+// ---- same answer rendering as the main window (compact)
+function md(s) {
+  if (s.includes("No GROQ_API_KEY")) {
+    const [head, ...rest] = s.split("\n\n");
+    return `<p>${esc(head).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</p><pre>${esc(rest.join("\n\n"))}</pre>`;
+  }
+  const out = []; let inList = false;
+  for (const raw of esc(s).split("\n")) {
+    const line = raw.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    if (/^\s*[-•*]\s+/.test(line)) {
+      if (!inList) { out.push("<ul>"); inList = true; }
+      out.push("<li>" + line.replace(/^\s*[-•*]\s+/, "") + "</li>");
+    } else {
+      if (inList) { out.push("</ul>"); inList = false; }
+      if (line.trim()) out.push((/^<b>Answer:<\/b>/.test(line.trim()) ? '<p class="ans">' : /^<b>Say:<\/b>/.test(line.trim()) ? '<p class="say">' : "<p>") + line + "</p>");
+    }
+  }
+  if (inList) out.push("</ul>");
+  return out.join("");
+}
+function tableHtml(t) {
+  if (Array.isArray(t)) return t.map(tableHtml).join("");
+  if (t.kind === "focus") return focusHtml(t);
+  const rows = t.rows.map(r => {
+    const cls = r.good === null ? "" : r.good ? "up" : "down";
+    return `<tr><td>${esc(r.metric)}</td><td>${r.prev}</td><td>${r.cur}</td><td class="${cls}">${r.chg}</td>` +
+           `<td class="yoy">${r.yoy}</td></tr>`;
+  }).join("");
+  return `<div class="tblwrap"><table><tr><th>Metric</th><th>${esc(t.prev)}</th><th>${esc(t.cur)}</th><th>Change</th>` +
+         `<th title="vs ${esc(t.yoy)}">YoY</th></tr>${rows}</table></div>`;
+}
+function focusHtml(t) {
+  const why = c => /reason|explanation/i.test(c), chg = c => /^(change|increase|decrease)/i.test(c);
+  const wi = t.columns.findIndex(why), cols = t.columns.filter((c, j) => j !== wi);
+  const head = cols.map(c => `<th>${esc(c)}</th>`).join("");
+  const body = t.rows.length ? t.rows.map((r, i) => {
+      const g = t.good[i];
+      const cells = r.map((v, j) => j === wi ? "" :
+        `<td class="${chg(t.columns[j]) && g !== null ? (g ? "up" : "down") : ""}">${esc(String(v))}</td>`).join("");
+      const reason = wi >= 0 ? `<tr class="whyrow"><td colspan="${cols.length}"><b>${esc(t.columns[wi])}:</b> ` +
+                               `${esc(String(r[wi]))}</td></tr>` : "";
+      return `<tr>${cells}</tr>${reason}`;
+    }).join("") : `<tr><td colspan="${cols.length}">No matching rows for this period.</td></tr>`;
+  return `<div class="tbltitle">${esc(t.title)}</div><div class="tblwrap"><table><tr>${head}</tr>${body}</table></div>`;
+}
+
+// ---- views
+function show(view) {
+  st.view = view;
+  $("#list").hidden = view !== "list"; $("#answer").hidden = view !== "answer";
+  if (view === "list") { $("#banner").classList.remove("on"); renderList(); }
+  $("#foot").textContent = view === "list" ? "Tap a question or type your own" : "← Questions to pick another one, or type a new one";
+  window.scrollTo(0, 0);
+}
+function qButton(label, cls, onclick, key) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "qbtn " + cls;
+  b.innerHTML = (key !== undefined ? `<kbd>${key}</kbd>` : "") + esc(label); b.onclick = onclick; return b;
+}
+function renderList() {
+  const box = $("#list"); box.innerHTML = "";
+  if (st.questions.length) {
+    const h = document.createElement("div"); h.className = "hd"; h.textContent = "Client asked"; box.append(h);
+    st.questions.forEach((q, n) => {
+      const set = document.createElement("div");
+      set.className = "qset" + (!q.done && n === 0 ? " open" : "") + (q.done ? " done" : "");
+      set.innerHTML = `<div class="meta"><b>🎧 ${esc(q.ts || "")}</b>${q.done ? "answered" : q.unsure ? "not sure I heard it right: pick one" : "pick one"}</div>`;
+      set.append(qButton(q.question, "orig", () => pick(q, -1), n === 0 ? 0 : undefined));
+      (q.suggestions || []).forEach((s, i) => set.append(qButton(s, "sug", () => pick(q, i), n === 0 ? i + 1 : undefined)));
+      if (q.timer && !q.done) {
+        const t = document.createElement("div"); t.className = "timer"; t.innerHTML = "<i></i>"; set.append(t);
+        const left = Math.max(0, q.timer.end - Date.now());
+        const bar = t.firstChild; bar.style.width = (left / q.timer.ms * 100) + "%";
+        requestAnimationFrame(() => { bar.style.transitionDuration = left + "ms"; bar.style.width = "0"; });
+      }
+      box.append(set);
+    });
+  }
+  const h2 = document.createElement("div"); h2.className = "hd";
+  h2.textContent = st.questions.length ? "Quick questions" : (st.info.listening ? "Waiting for a client question… or tap one"
+                                                                               : "Quick questions");
+  box.append(h2);
+  const set = document.createElement("div"); set.className = "qset";
+  for (const s of STARTERS) set.append(qButton(s, "starter", () => askStarter(s)));
+  box.append(set);
+}
+function pick(q, index) {
+  waitAnswer((index < 0 ? q.clarified || q.question : q.suggestions[index]));
+  api("/api/pick", {qid: q.qid, index}).then(r => { if (r.error) failed(r.error); });
+}
+function askStarter(s) { waitAnswer(s); api("/api/ask", {question: s}); }
+function waitAnswer(label) {
+  st.cur = {id: null, text: ""};
+  $("#acard").innerHTML = `<div class="aq">${esc(label)}</div><div class="astat">⏳ Getting the answer…</div>`;
+  show("answer");
+}
+function failed(msg) { $("#acard").innerHTML += `<div class="astat">⚠ ${esc(msg)}</div>`; }
+
+// ---- live messages (same server events as the main window)
+function onMsg(m) {
+  if (m.type === "question_detected") {
+    st.questions = st.questions.filter(q => q.qid !== m.qid);
+    st.questions.unshift({qid: m.qid, question: m.question, clarified: m.clarified, suggestions: m.suggestions,
+                          done: false, unsure: !!m.unsure, ts: new Date().toTimeString().slice(0, 5),
+                          timer: m.auto ? {end: Date.now() + m.window_ms, ms: m.window_ms} : null});
+    st.questions = st.questions.slice(0, 8);
+    if (st.view === "list") renderList(); else $("#banner").classList.add("on");
+  } else if (m.type === "question_resolved") {
+    const q = st.questions.find(x => x.qid === m.qid); if (q) { q.done = true; q.timer = null; }
+    if (st.view === "list") renderList();
+  } else if (m.type === "answer_start") {
+    // jump to the newest answer (tapped here, or auto-answered after the 2 s window)
+    st.cur = {id: m.id, text: ""};
+    const clar = m.clarified && m.clarified.trim() !== (m.question || "").trim()
+      ? `<div class="clar">understood as: ${esc(m.clarified)}</div>` : "";
+    $("#acard").innerHTML = `<div class="aq">${esc(m.question || "")}</div>${clar}` +
+      `${m.table ? tableHtml(m.table) : ""}<div class="abody" id="abody"></div><div class="astat" id="astat">✍ answering…</div>`;
+    $("#banner").classList.remove("on");
+    if (st.view !== "answer") show("answer");
+    window.scrollTo(0, 0);
+  } else if (m.type === "answer_token") {
+    if (!st.cur || st.cur.id !== m.id) return;
+    st.cur.text += m.token; $("#abody").innerHTML = md(st.cur.text);
+  } else if (m.type === "answer_done") {
+    if (!st.cur || st.cur.id !== m.id) return;
+    const s = $("#astat");
+    if (s) s.textContent = m.cached ? "⚡ instant (asked before)" : m.total_ms ? `answered in ${(m.total_ms / 1000).toFixed(1)} s` : "";
+    const b = $("#abody");
+    if (b && b.scrollHeight > 260) {  // long answer: fold the rest behind "Show more"
+      b.classList.add("clip");
+      const more = document.createElement("button"); more.type = "button"; more.className = "more"; more.textContent = "Show more ▾";
+      more.onclick = () => { const c = b.classList.toggle("clip"); more.textContent = c ? "Show more ▾" : "Show less ▴"; };
+      b.after(more);
+    }
+  }
+}
+
+async function refresh() {
+  try {
+    const s = await api("/api/mini"); st.info = s;
+    $("#client").textContent = s.client || "no client selected";
+    $("#dot").classList.toggle("live", !!s.listening);
+    $("#dot").title = s.listening ? "Listening to the call" : "Not listening (start it in the full window)";
+    const sig = qs => qs.map(q => q.qid + (q.done ? "d" : "")).join(",");
+    const changed = sig(s.questions) !== sig(st.questions) || st.listening !== !!s.listening;
+    st.listening = !!s.listening;
+    const known = Object.fromEntries(st.questions.map(q => [q.qid, q]));
+    st.questions = s.questions.map(q => ({...q, timer: known[q.qid] && !q.done ? known[q.qid].timer : null}));
+    if (st.view === "list" && (changed || !$("#list").children.length)) renderList();
+  } catch (e) { /* server restarting: the socket reconnect will refresh */ }
+}
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = e => onMsg(JSON.parse(e.data));
+  ws.onopen = refresh;
+  ws.onclose = () => { $("#foot").textContent = "Reconnecting…"; setTimeout(connect, 1500); };
+  setInterval(() => ws.readyState === 1 && ws.send("ping"), 20000);
+}
+
+// keys 0-3 pick for the newest open question, Esc/Backspace = back
+document.addEventListener("keydown", e => {
+  if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) {  // typing: keys are text
+    if (e.key === "Escape") document.activeElement.blur();
+    return;
+  }
+  if (e.key === "Escape" || e.key === "Backspace") { if (st.view === "answer") { e.preventDefault(); show("list"); } return; }
+  if (!/^[0-3]$/.test(e.key)) return;
+  const q = st.questions[0]; if (!q || q.done) return;
+  const i = e.key === "0" ? -1 : +e.key - 1;
+  if (i < (q.suggestions || []).length) { e.preventDefault(); pick(q, i); }
+});
+$("#back").onclick = () => show("list");
+$("#askform").onsubmit = e => {
+  e.preventDefault();
+  const q = $("#q").value.trim(); if (!q) return;
+  $("#q").value = ""; askStarter(q);
+};
+$("#banner").onclick = () => show("list");
+function closeMini(full) {
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.close_mini) window.pywebview.api.close_mini();
+  else { if (full && window.opener) window.opener.focus(); window.close(); }
+}
+$("#close").onclick = () => closeMini(false);
+$("#full").onclick = () => closeMini(true);
+show("list"); refresh(); connect(); setInterval(refresh, 8000);
+</script>
+</body>
+</html>

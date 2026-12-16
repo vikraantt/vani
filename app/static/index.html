@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>वाणी - A SEO Call Assistant</title>
+<link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+<link rel="icon" type="image/png" sizes="256x256" href="/static/favicon.png">
+<style>
+  :root {
+    /* Vani brand: black + white logo, maroon accent; O+ logo kept as the company mark */
+    --bg: #f6f5f4; --panel: #ffffff; --line: #e7e4e2; --line2: #d6d1ce; --text: #1c1917; --muted: #736b66;
+    --accent: #8a1219; --accent-h: #a51a22; --accent2: #fbf2f2; --pink: #efd3d5; --head: #111111;
+    --ok: #15803d; --okbg: #ecf8f0; --warn: #b45309; --warnbg: #fdf6ea; --err: #dc2626;
+    --q: #fbf2f2; --soft: #f3f1ef; --radius: 10px; --shadow: 0 1px 2px rgba(28,25,23,.06), 0 1px 1px rgba(28,25,23,.04);
+  }
+  * { box-sizing: border-box; }
+  /* ONE scrollbar for the whole window: header, client controls, panels and answers all scroll together */
+  html { height: auto; overflow-y: auto; }
+  body { margin: 0; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text);
+         min-height: 100vh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+  select, button, input[type=text] { font: inherit; color: var(--text); background: var(--panel);
+         border: 1px solid var(--line2); border-radius: 8px; padding: 6px 10px; outline: none; }
+  select:focus, input[type=text]:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(138,18,25,.12); }
+  button { cursor: pointer; transition: background .15s, border-color .15s, color .15s; white-space: nowrap; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { background: var(--accent-h); color: #fff; }
+  button.live { background: var(--err); border-color: var(--err); color: #fff; font-weight: 600; }
+  button.live:hover { color: #fff; }
+  button:disabled { opacity: .55; cursor: default; }
+  label.chk { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; cursor: pointer;
+              white-space: nowrap; }
+  label.chk input { accent-color: var(--accent); margin: 0; }
+  .badge { font-size: 12px; color: var(--muted); }
+  .badge.err { color: var(--err); } .badge.ok { color: var(--ok); } .badge.warn { color: var(--warn); }
+  .spacer { flex: 1; }
+  .sbonly { display: none; }
+
+  /* ---------- header ---------- */
+  header { background: var(--panel); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--head); color: #fff; }
+  .topbar .vmark { width: 30px; height: 30px; border-radius: 7px; display: block; }
+  .topbar h1 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.1; display: flex; flex-direction: column; }
+  .topbar h1 .brand { font-size: 19px; font-weight: 700; color: #fff; letter-spacing: .01em; }
+  .topbar h1 small { font-size: 11px; font-weight: 400; color: #b9b3ae; letter-spacing: .04em; text-transform: uppercase; }
+  .logowrap { display: flex; align-items: center; background: #fff; border-radius: 8px; padding: 3px 7px; }
+  .logowrap .logo { height: 22px; width: auto; display: block; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 10px 14px; }
+  .grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .grp-client select { min-width: 210px; font-weight: 600; }
+  .datastatus { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+  .datastatus .badge { display: inline-flex; align-items: center; gap: 5px; }
+  .datastatus .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--line2); }
+  .datastatus .badge.ok::before { background: var(--ok); } .datastatus .badge.warn::before { background: var(--warn); }
+  .datastatus .badge.err::before { background: var(--err); } .datastatus .badge:empty { display: none; }
+  #listen { min-width: 150px; padding: 8px 16px; border-radius: 999px; font-size: 14px; }
+  #listen.primary::before { content: "● "; color: #ffb4b4; }
+  #listen.live { animation: livepulse 1.6s ease-in-out infinite; }
+  #listen.live::before { content: "■ "; }
+  @keyframes livepulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,.45); } 50% { box-shadow: 0 0 0 6px rgba(220,38,38,0); } }
+  .meter { width: 56px; height: 6px; background: var(--soft); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  #listen.primary + .meter { display: none; }   /* level meter only while listening */
+  .meter > i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .2s; }
+  #crawlbtn.live { background: var(--err); border-color: var(--err); color: #fff; }
+  /* auto-answer switch */
+  label.autosw { padding: 4px 10px 4px 8px; border-radius: 999px; border: 1px solid var(--line2); background: var(--panel);
+                 color: var(--muted); font-weight: 600; gap: 7px; }
+  label.autosw::before { content: ""; width: 26px; height: 14px; border-radius: 999px; background: var(--line2);
+                 box-shadow: inset -12px 0 0 2px var(--line2), inset -12px 0 0 4px #fff; transition: .2s; flex: none; }
+  label.autosw.on { background: var(--okbg); border-color: #a9d9bb; color: var(--ok); }
+  label.autosw.on::before { background: var(--ok); box-shadow: inset 12px 0 0 2px var(--ok), inset 12px 0 0 4px #fff; }
+  label.autosw input { display: none; }
+  /* language picker: emoji only (names in its dropdown and tooltip) */
+  .langpick { position: relative; display: inline-flex; }
+  .langpick span { display: inline-block; font-size: 13px; line-height: 1; padding: 6px 7px; border: 1px solid var(--line2);
+                   border-radius: 8px; background: var(--panel); }
+  .langpick:hover span { border-color: var(--accent); }
+  .langpick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; }
+  .shield { font-size: 11.5px; color: var(--ok); } .shield.off { color: var(--warn); }
+
+  /* ---------- meeting bar (tabs) ---------- */
+  #briefbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 7px 14px; font-size: 13px;
+              background: var(--panel); border-bottom: 1px solid var(--line); }
+  #briefbar .label { color: var(--muted); font-size: 12.5px; }
+  #briefbar .label b { color: var(--text); }
+  #briefbar .tabs { display: flex; gap: 4px; }
+  #briefbar .tabs button { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--soft);
+                           border-color: transparent; color: var(--text); }
+  #briefbar .tabs button:hover { background: var(--accent2); color: var(--accent); }
+  #briefbar .tabs button.on { background: var(--accent); color: #fff; }
+  #docslabel { font-size: 12px; }
+  #briefpanel { display: none; border-bottom: 1px solid var(--line); padding: 10px 14px 12px; background: var(--bg); }
+  #briefpanel.open { display: block; }
+  #brieftext { width: 100%; min-height: 70px; font: inherit; font-size: 13px; color: var(--text); background: var(--panel);
+               border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; resize: vertical; outline: none; }
+  .btnrow { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .btnrow button { font-size: 13px; }
+  #briefstatus { font-size: 12px; color: var(--muted); margin: 6px 0; }
+  #briefstatus:empty { display: none; }
+  #briefstatus.working::before { content: "⏳ "; } #briefstatus.ready { color: var(--ok); }
+  #briefstatus.error { color: var(--err); }
+  .docsbox { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius);
+             background: var(--panel); box-shadow: var(--shadow); }
+  .docsbox.drag { background: var(--accent2); border-color: var(--accent); border-style: dashed; }
+  .docshead { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 7px; }
+  .docshead span { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+  .docsrow { display: flex; gap: 6px; flex-wrap: wrap; }
+  .docsrow input[type=text] { flex: 1 1 180px; font-size: 12.5px; padding: 5px 9px; min-width: 0; }
+  .docsrow button, .docsrow label.btn, .docsrow select { font-size: 12.5px; padding: 5px 10px; }
+  label.btn { display: inline-block; cursor: pointer; border: 1px solid var(--accent); border-radius: 8px;
+              background: var(--accent); color: #fff; font-weight: 600; }
+  label.btn:hover { background: var(--accent-h); }
+  #docstatus, #memstatus, #pplstatus { font-size: 12px; color: var(--muted); margin: 5px 0 0; }
+  #docstatus:empty, #memstatus:empty, #pplstatus:empty { display: none; }
+  #docstatus.working::before, #memstatus.working::before { content: "⏳ "; }
+  #docstatus.ready, #memstatus.ready, #pplstatus.ready { color: var(--ok); }
+  #docstatus.error, #memstatus.error, #pplstatus.error { color: var(--err); }
+  #doclist { list-style: none; margin: 6px 0 0; padding: 0; }
+  #doclist li { border-top: 1px solid var(--line); padding: 6px 0; font-size: 12px; }
+  #doclist .dn { display: flex; gap: 6px; align-items: center; }
+  #doclist .dn b { flex: 1; word-break: break-word; }
+  #doclist .dn button { font-size: 11px; padding: 1px 7px; color: var(--err); }
+  #doclist .ds { color: var(--muted); margin-top: 2px; }
+  #doclist details summary { cursor: pointer; color: var(--accent); font-size: 11.5px; }
+  #doclist details div { font-size: 12px; }
+  #memview { font-size: 12.5px; }
+  #memview h2 { font-size: 12px; color: var(--accent); margin: 6px 0 1px; padding: 0; border: 0; text-transform: none; letter-spacing: 0; }
+  #memview ul { margin: 0 0 2px 16px; padding: 0; }
+  #memview .meets { color: var(--muted); margin-top: 6px; }
+  #memedit { width: 100%; min-height: 220px; font: 12px/1.4 Consolas, monospace; border: 1px solid var(--line2);
+             border-radius: 8px; padding: 8px; background: var(--panel); color: var(--text); }
+  #prep { font-size: 13px; }
+  #prep h2, #prep h3 { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--accent);
+                       padding: 8px 0 2px; border: 0; margin: 0; }
+  #prep p { margin: 3px 0; }
+  /* attendees */
+  .pplrow { display: flex; gap: 8px; align-items: baseline; margin: 5px 0; font-size: 12px; }
+  .pplrow .pl { width: 86px; flex: none; color: var(--muted); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pplrow input { flex: 1; font-size: 12px; padding: 4px 8px; min-width: 0; }
+  .pchips { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+  .pchip { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; padding: 1px 4px 1px 9px; border-radius: 999px;
+           border: 1px solid var(--line); background: var(--soft); }
+  .pchip.client { background: var(--accent2); border-color: var(--pink); }
+  .pchip button { border: 0; background: none; padding: 0 3px; font-size: 12px; color: var(--muted); line-height: 1; }
+  .pchip button:hover { color: var(--err); }
+  .psrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; padding: 5px 9px; margin-top: 5px;
+           border: 1px solid var(--pink); border-radius: 8px; background: var(--accent2); }
+  .psrow .n { flex: 1; min-width: 120px; } .psrow button { font-size: 11px; padding: 1px 8px; }
+  .psrow button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #psugg { padding: 0 14px 4px; } #psugg:empty { display: none; }
+
+  /* ---------- live strip + detected questions ---------- */
+  #pending { display: none; font-size: 12.5px; color: var(--warn); background: var(--warnbg); padding: 6px 14px;
+             border-bottom: 1px solid #f3dfbd; }
+  #pending.on { display: block; }
+  main { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
+  body:not(.sidebar) #answers > *, body:not(.sidebar) #history > *, body:not(.sidebar) #detected > * { max-width: 1000px; }
+  section { display: flex; flex-direction: column; }
+  section.answers { flex: 1; }
+  .histbar { display: flex; padding: 8px 14px 0; }
+  #histbtn { font-size: 12.5px; padding: 4px 10px; background: transparent; border-color: var(--line2); color: var(--muted);
+             font-weight: 600; border-radius: 999px; }
+  #histbtn:hover { color: var(--accent); border-color: var(--accent); }
+  #histbtn.open { background: var(--text); border-color: var(--text); color: #fff; }
+  #histbtn .count { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px;
+                    background: var(--soft); color: var(--text); font-size: 11px; text-align: center; }
+  #histbtn.open .count { background: #fff; color: var(--text); }
+  #detected { padding: 0 14px; }
+  #detected:empty { display: none; }
+  .qcard { background: var(--panel); border: 1px solid var(--pink); border-left: 4px solid var(--accent); border-radius: var(--radius);
+           padding: 9px 11px; margin: 8px 0 0; box-shadow: var(--shadow); }
+  .qcard.done { opacity: .55; border-color: var(--line); }
+  .qcard.unsure { border-left-color: var(--warn); } .qcard.unsure .qhead b { color: var(--warn); }
+  .qcard.compact { padding: 5px 10px; border-left-width: 3px; }
+  .qcard.compact .sug, .qcard.compact .clar { display: none; }
+  .qcard.compact .qhead { cursor: pointer; }
+  .qcard.compact .qhead::after { content: "▸ show"; margin-left: auto; color: var(--accent); font-weight: 600; }
+  .qcard .qhead { font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .qcard .qhead b { color: var(--accent); }
+  .qcard button { display: block; width: 100%; text-align: left; font-size: 13px; padding: 6px 9px; margin-top: 5px;
+                  border-radius: 8px; line-height: 1.35; white-space: normal; }
+  .qcard .qorig { font-weight: 600; background: var(--accent2); border-color: var(--pink); color: var(--text); }
+  .qcard .qorig .clar { font-weight: 400; font-size: 11.5px; color: var(--muted); font-style: italic; margin: 0; }
+  .qcard .sug { background: var(--soft); border-color: transparent; color: var(--text); }
+  .qcard .sug:hover { background: var(--accent2); border-color: var(--pink); }
+  .qcard .sug kbd, .qcard .qorig kbd { font: 600 10px "Segoe UI", system-ui; color: var(--accent); border: 1px solid var(--pink);
+                  border-radius: 4px; padding: 0 4px; margin-right: 6px; background: #fff; }
+  .qcard button.picked { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .qcard .timer { height: 3px; background: var(--line); border-radius: 2px; margin-top: 7px; overflow: hidden; }
+  .qcard .timer i { display: block; height: 100%; background: var(--accent); width: 100%; transition: width linear; }
+
+  /* ---------- answers ---------- */
+  .scroll { padding: 10px 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 13px 15px;
+          margin-bottom: 10px; box-shadow: var(--shadow); }
+  .card.new { border-color: var(--line2); border-top: 3px solid var(--accent); }
+  .card .q { color: var(--muted); font-size: 12.5px; margin-bottom: 6px; }
+  .card .q b { color: var(--text); font-size: 14px; }
+  .card .clar { font-size: 12px; color: var(--muted); margin: -2px 0 6px; font-style: italic; }
+  .card .body { font-size: 14.5px; overflow-wrap: anywhere; }
+  .card .body ul { margin: 6px 0; padding-left: 18px; }
+  .card .body li { margin: 3px 0; }
+  .card .body p { margin: 5px 0; }
+  .card .body p.ans { font-size: 15.5px; line-height: 1.45; }
+  .card .body p.ans > b:first-child { display: block; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); }
+  .card .body p.say { margin-top: 10px; padding: 9px 11px; background: var(--accent2); border: 1px solid var(--pink);
+                      border-left: 4px solid var(--accent); border-radius: 8px; font-size: 14.5px; }
+  .card .body p.say > b:first-child { display: block; font-size: 11px; letter-spacing: .07em; text-transform: uppercase;
+                      color: var(--accent); }
+  .card .body p.say > b:first-child::before { content: "🗣 "; }
+  .card .body pre { white-space: pre-wrap; font-size: 12px; color: var(--muted); }
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
+  .chip { font-size: 10.5px; color: var(--muted); background: var(--soft); border-radius: 999px; padding: 1px 8px; }
+  .chip.fast { color: var(--ok); background: var(--okbg); } .chip.slow { color: var(--warn); background: var(--warnbg); }
+  .hh { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 12px 0 6px; }
+  #history .card.new { border-top-width: 1px; border-color: var(--line); }
+  .tblwrap { overflow-x: auto; margin: 2px 0 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .tbltitle { font-size: 12px; font-weight: 600; color: var(--accent); margin: 4px 0 4px; }
+  table.focus { border-collapse: collapse; font-size: 12px; width: 100%; }
+  table.focus th { background: var(--soft); color: var(--text); font-weight: 600; font-size: 11px; text-align: right;
+                   padding: 5px 6px; border-bottom: 1px solid var(--line); line-height: 1.25; vertical-align: bottom; }
+  table.focus td { padding: 4px 6px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap;
+                   vertical-align: top; background: var(--panel); }
+  table.focus th:first-child, table.focus td:first-child { text-align: left; white-space: normal; min-width: 92px;
+                   font-weight: 600; word-break: break-word; }
+  table.focus tr.whyrow td { text-align: left; white-space: normal; font-size: 12px; color: var(--text);
+                   background: var(--accent2); border-top: 0; padding: 3px 8px 6px; font-weight: 400; }
+  table.focus tr.whyrow td b { color: var(--accent); font-weight: 600; }
+  table.focus td.up, table.cmp td.up { color: var(--ok); font-weight: 600; }
+  table.focus td.down, table.cmp td.down { color: var(--err); font-weight: 600; }
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; margin: 2px 0 8px; }
+  table.cmp th { text-align: right; color: var(--muted); font-weight: 600; font-size: 11px; padding: 4px; background: var(--soft);
+                 border-bottom: 1px solid var(--line); }
+  table.cmp th:first-child, table.cmp td:first-child { text-align: left; }
+  table.cmp td { text-align: right; padding: 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.cmp td.yoy { color: var(--muted); font-size: 12px; }
+  .empty { color: var(--muted); font-size: 13px; padding: 20px 0; text-align: center; }
+  .hero { text-align: center; padding: 34px 16px; color: var(--muted); }
+  .hero img { width: 58px; height: 58px; border-radius: 14px; margin-bottom: 10px; }
+  .hero h3 { margin: 0 0 4px; color: var(--text); font-size: 16px; }
+  .hero p { margin: 4px 0; font-size: 13px; }
+  .hero ol { text-align: left; display: inline-block; margin: 10px 0 0; padding-left: 20px; font-size: 13px; }
+  .hero li { margin: 3px 0; }
+  /* transcript */
+  .line { padding: 6px 9px; border-radius: 8px; margin-bottom: 4px; cursor: pointer; border: 1px solid transparent; }
+  .line:hover { background: var(--panel); border-color: var(--line); }
+  .line.q { background: var(--q); }
+  .line .who { font-size: 11px; color: var(--muted); }
+  .line .who b { color: var(--accent); font-weight: 600; }
+  .line.you .who b { color: var(--muted); }
+  .line .en { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .line .en::before { content: "EN: "; color: var(--accent); font-size: 11px; }
+
+  /* ---------- footer: ask ---------- */
+  footer { border-top: 1px solid var(--line); background: var(--panel); padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;
+           position: sticky; bottom: 0; z-index: 4; box-shadow: 0 -2px 8px rgba(28,25,23,.06); }
+  ::-webkit-scrollbar { width: 10px; } ::-webkit-scrollbar-thumb { background: #c9c3bf; border-radius: 6px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: #a8a09b; } ::-webkit-scrollbar-track { background: var(--bg); }
+  .ask { display: flex; gap: 8px; }
+  .ask input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 999px; }
+  .ask button { border-radius: 999px; padding: 8px 18px; }
+  #exbtn { padding: 8px 11px; border-radius: 999px; }
+  .examples { display: flex; gap: 6px; flex-wrap: wrap; }
+  .examples button { font-size: 12px; padding: 4px 10px; color: var(--text); background: var(--soft); border-color: transparent;
+                     border-radius: 999px; white-space: normal; text-align: left; }
+  .examples button:hover { background: var(--accent2); color: var(--accent); }
+  #status { font-size: 12px; min-height: 0; }
+  #status:empty { display: none; }
+  .askwrap { position: relative; }
+  #typeahead { position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 6px; background: var(--panel);
+               border: 1px solid var(--line2); border-radius: var(--radius); box-shadow: 0 -6px 18px rgba(28,25,23,.12);
+               overflow: hidden; z-index: 5; }
+  #typeahead:empty { display: none; }
+  #typeahead div { padding: 7px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--line); }
+  #typeahead div:last-child { border-bottom: 0; }
+  #typeahead div.sel, #typeahead div:hover { background: var(--accent2); }
+  #typeahead div b { color: var(--accent); }
+
+  /* ---------- modals: MoM + Previous Meeting Notes ---------- */
+  #mom, #pnotes { display: none; position: fixed; inset: 0; background: rgba(17,17,17,.5); z-index: 10; }
+  #mom.open, #pnotes.open { display: flex; }
+  #mom .box, #pnotes .box { margin: auto; display: flex; flex-direction: column; background: var(--panel);
+              border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.3); overflow: hidden; }
+  #mom .box { width: min(900px, 96vw); max-height: 92vh; }
+  #pnotes .box { width: min(760px, 96vw); height: min(640px, 92vh); }
+  #mom .bar, #pnotes .bar { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line);
+              flex-wrap: wrap; background: var(--head); color: #fff; }
+  #mom .bar .badge { color: #b9b3ae; }
+  #mom .bar button, #pnotes .bar button { font-size: 12px; padding: 4px 10px; }
+  #pnotes .bar select { font-size: 12px; padding: 3px 6px; max-width: 115px; }
+  #mom .content { overflow-y: auto; padding: 14px 18px; font-size: 14px; }
+  #mom .content table, #pncontent table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 13px; }
+  #mom .content td, #mom .content th, #pncontent td, #pncontent th { border: 1px solid var(--line); padding: 5px 7px;
+              text-align: left; vertical-align: top; }
+  #mom .content th, #pncontent th { background: var(--soft); }
+  #mom .content h1 { font-size: 18px; } #mom .content h2 { font-size: 15px; color: var(--accent); margin: 16px 0 4px; }
+  #pncrumbs { padding: 8px 14px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--bg); }
+  #pncrumbs a { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
+  #pncrumbs a:hover { text-decoration: underline; }
+  #pncontent { overflow-y: auto; padding: 12px 14px; font-size: 14px; flex: 1; }
+  .pnrow { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line);
+           border-radius: var(--radius); margin-bottom: 6px; cursor: pointer; background: var(--panel); box-shadow: var(--shadow); }
+  .pnrow:hover { border-color: var(--accent); background: var(--accent2); }
+  .pnrow .t { flex: 1; font-weight: 600; } .pnrow .m { font-size: 12px; color: var(--muted); }
+  #pncontent h2 { font-size: 14px; color: var(--accent); margin: 14px 0 3px; padding: 0; border: 0;
+                  text-transform: none; letter-spacing: 0; }
+  #pncontent h2:first-child { margin-top: 2px; }
+  #pncontent ul { margin: 2px 0 4px 18px; padding: 0; }
+  .pnhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .pnhead b { font-size: 15px; flex: 1; } .pnhead button { font-size: 12px; padding: 3px 9px; }
+  .pnfull { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 8px; }
+
+  /* ---------- sidebar mode (desktop overlay window or ?sidebar=1) ---------- */
+  body.sidebar .topbar { padding: 7px 10px; }
+  body.sidebar .controls { padding: 9px 10px; gap: 8px; }
+  body.sidebar .grp { flex: 1 1 100%; }
+  body.sidebar .grp-client select { flex: 1; min-width: 0; }
+  body.sidebar .grp-call #listen { flex: 1; }
+  body.sidebar .sbonly { display: flex; }
+  body.sidebar #briefbar { padding: 6px 10px; }
+  body.sidebar #brieflabel { flex: 1 1 100%; }
+  body.sidebar #briefbar .tabs { flex: 1 1 100%; }
+  body.sidebar #briefbar .tabs button { flex: 1; padding: 4px 6px; }
+  body.sidebar #briefpanel { padding: 8px 10px 10px; }
+  body.sidebar .histbar { padding: 8px 10px 0; }
+  body.sidebar #detected { padding: 0 10px; }
+  body.sidebar .scroll { padding: 8px 10px; }
+  body.sidebar .card { padding: 11px 12px; }
+  body.sidebar .card .body { font-size: 14px; }
+  body.sidebar footer { padding: 8px 10px; }
+  body.sidebar .examples { display: none; }
+  body.sidebar.show-ex .examples { display: flex; }
+  body:not(.sidebar) #exbtn { display: none; }
+  /* internal team call: no data / crawl / prep / client memory of its own */
+  body.internal #refresh, body.internal #crawlbtn, body.internal #crawlinfo, body.internal #membox,
+  body.internal #brieftext, body.internal #briefgo, body.internal #briefclear { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <img class="vmark" src="/static/favicon.png" alt="">
+    <h1><span class="brand">वाणी</span><small>SEO Call Assistant</small></h1>
+    <span class="spacer"></span>
+    <span class="logowrap"><img class="logo" src="/static/opositive-logo.png" alt="O+ opositive.io"></span>
+  </div>
+  <div class="controls">
+    <div class="grp grp-client">
+      <select id="client" title="Client"></select>
+      <button id="refresh" title="Pull fresh GA4 + Search Console data (do this before the call)">↻ Refresh</button>
+      <button id="crawlbtn" title="Crawl the client's website now (robots.txt, sitemaps, every page's meta tags, status codes, canonicals, schema…) and check key pages in Google's index. Runs only when you click; click again to stop.">🕷 Tech Crawl</button>
+    </div>
+    <div class="grp datastatus">
+      <span id="fresh" class="badge"></span>
+      <span id="crawlinfo" class="badge"></span>
+    </div>
+    <div class="grp grp-call">
+      <button id="listen" class="primary">Start listening</button>
+      <div class="meter" title="Client audio level"><i id="lvl"></i></div>
+      <button type="button" id="minibtn" title="Open Mini Vani: a small window with only the suggested questions and their answers (this window hides until you close it)">⧉ Mini</button>
+    </div>
+    <div class="grp grp-opts">
+      <label class="chk autosw on" id="autolbl" title="ON: a detected client question is answered automatically after 2 s (pick a suggestion first if it fits better). OFF: questions and suggestions are only shown; click one to get the answer."><input type="checkbox" id="auto" checked><span id="autotxt">Auto-answer ON</span></label>
+      <label class="chk" title="Records our side too, for the Minutes of Meeting (wear headphones)">
+        <input type="checkbox" id="mic" checked> Our mic</label>
+      <label class="langpick"><span aria-hidden="true">🗣</span><select id="lang" title="Language the client speaks (answers are always English)"></select></label>
+    </div>
+    <div class="sbonly grp" style="gap:12px">
+      <label class="chk" title="Keep this sidebar above Teams"><input type="checkbox" id="ontop" checked> Always on top</label>
+      <label class="chk" title="Teams screen share and recordings will not show this window">
+        <input type="checkbox" id="hide" checked> Hide from screen share</label>
+      <span id="shield" class="shield"></span>
+    </div>
+  </div>
+</header>
+<div id="briefbar">
+  <span class="label" id="brieflabel">📝 No meeting brief</span>
+  <span class="spacer"></span>
+  <span class="label" id="docslabel"></span>
+  <div class="tabs">
+    <button type="button" id="briefbtn" title="Meeting brief, documents, attendees and client memory">📝 Meeting info</button>
+    <button type="button" id="pnbtn" title="Short notes of every past client meeting, by month">🗂 Past notes</button>
+    <button type="button" id="mombtn" title="Minutes of Meeting">📄 MoM</button>
+  </div>
+</div>
+<div id="briefpanel">
+  <textarea id="brieftext" placeholder="What is this meeting about? e.g. In this meeting we will discuss Week 71 (1–7 November 2026) vs the previous week. Be prepared for questions on this date range."></textarea>
+  <div class="btnrow">
+    <button type="button" id="briefgo" class="primary">Prepare for meeting</button>
+    <button type="button" id="briefclear">Clear brief</button>
+  </div>
+  <div class="docsbox" id="docsbox">
+    <div class="docshead">📎 Documents <span>— tech audit, report, keyword sheet… वाणी reads them and answers from them</span></div>
+    <div class="docsrow">
+      <input type="text" id="doclink" placeholder="Paste a Google Doc / Sheet / Drive / web link">
+      <button type="button" id="doclinkgo">Add link</button>
+      <label class="btn" for="docfile" title="PDF, Word, Excel, CSV, TXT (or drag a file here)">⬆ Upload file</label>
+      <input type="file" id="docfile" multiple hidden accept=".pdf,.docx,.xlsx,.xlsm,.csv,.tsv,.txt,.md,.html,.htm">
+    </div>
+    <div id="docstatus"></div>
+    <ul id="doclist"></ul>
+  </div>
+  <div class="docsbox" id="pplbox" hidden>
+    <div class="docshead">👥 Attendees <span>— so notes show who said what. Remembered per client; our team is shared by all clients</span></div>
+    <div class="pplrow"><span class="pl">Me</span><input type="text" id="pplme" placeholder="Your name (you are always on our mic)"></div>
+    <div class="pplrow"><span class="pl">Our team</span><span id="pplteam" class="pchips"></span></div>
+    <div class="pplrow"><span class="pl" id="pplclabel">Client</span><span id="pplclient" class="pchips"></span></div>
+    <div class="docsrow" style="margin-top:6px">
+      <input type="text" id="ppladd" placeholder="Add names, e.g. Ayush, Blanka (client); Rahul (us)">
+      <select id="pplside" title="Side for names without (client)/(us)"><option value="client">Client</option><option value="ours">Our team</option></select>
+      <button type="button" id="ppladdbtn">Add</button>
+      <button type="button" id="pplpast" title="Find people named in this client's last 3 MoMs">Suggest from past calls</button>
+    </div>
+    <div id="pplsugg"></div>
+    <div id="pplstatus"></div>
+  </div>
+  <div class="docsbox" id="membox">
+    <div class="docshead">🧠 Client memory <span>— what वाणी learned about this client from past calls (updated after every call; used in every answer)</span></div>
+    <div id="memview"></div>
+    <textarea id="memedit" hidden></textarea>
+    <div class="docsrow" style="margin-top:6px">
+      <button type="button" id="memeditbtn">✏ Edit / add notes</button>
+      <button type="button" id="memsave" hidden class="primary">Save</button>
+      <button type="button" id="memcancel" hidden>Cancel</button>
+      <button type="button" id="memclear" title="Forget everything learned about this client">Forget</button>
+    </div>
+    <div id="memstatus"></div>
+  </div>
+  <div id="briefstatus"></div>
+  <div id="brieftable"></div>
+  <div id="prep"></div>
+</div>
+<div id="pending"></div>
+<div id="psugg"></div>
+<main>
+  <section class="answers" style="border-right:0">
+    <div class="histbar">
+      <button type="button" id="histbtn" title="Earlier answers and the live transcript">🕘 Previous asked questions
+        <span id="histn" class="count">0</span></button>
+    </div>
+    <!-- questions detected from the client, with up to 3 suggestions each -->
+    <div id="detected"></div>
+    <!-- current answer only: everything older lives behind the button above -->
+    <div class="scroll" id="answers"><div class="empty hero"><img src="/static/favicon.png" alt="">
+      <h3>Ready for the call</h3>
+      <ol><li>Pick the client and check the data is fresh</li>
+          <li>Press <b>Start listening</b> when the call begins</li>
+          <li>Client questions are detected and answered here</li></ol>
+      <p>Or type a question below.</p></div></div>
+    <div class="scroll" id="history" hidden>
+      <h3 class="hh">Previous answers <span class="badge">(newest first)</span></h3>
+      <div id="oldcards"><div class="empty">No previous questions yet.</div></div>
+      <h3 class="hh">Live transcript <span class="badge">(click a line to answer it)</span></h3>
+      <div id="transcript"><div class="empty">Press <b>Start listening</b> during your Teams call.<br>Client audio is captured from your speakers.</div></div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="examples" id="examples"></div>
+  <div class="askwrap">
+    <div id="typeahead"></div>
+    <form class="ask" id="askform">
+      <button type="button" id="exbtn" title="Show example questions">💡</button>
+      <input type="text" id="question" placeholder="Ask anything (English / Hindi / Hinglish)…" autocomplete="off">
+      <button class="primary">Ask</button>
+    </form>
+  </div>
+  <div id="status" class="badge"></div>
+</footer>
+<div id="mom"><div class="box">
+  <div class="bar"><b>📄 Minutes of Meeting</b><span id="mompath" class="badge"></span><span style="flex:1"></span>
+    <button type="button" id="momregen">Regenerate</button>
+    <button type="button" id="momcopy" class="primary">Copy</button>
+    <button type="button" id="momclose">Close</button></div>
+  <div class="content" id="momcontent"><div class="empty">No MoM yet. It is written automatically when you press
+    <b>Stop listening</b> after the meeting.</div></div>
+</div></div>
+<div id="pnotes"><div class="box">
+  <div class="bar"><b>🗂 Previous Meeting Notes</b><span style="flex:1"></span>
+    <select id="pnclient" title="Show one client only"><option value="">All clients</option></select>
+    <button type="button" id="pnclose">Close</button></div>
+  <div id="pncrumbs"></div>
+  <div id="pncontent"></div>
+</div></div>
+<script>
+const $ = s => document.querySelector(s);
+const EXAMPLES = [
+  "Why did our organic traffic decline this week?",
+  "Which pages experienced the highest traffic drop?",
+  "Which keywords lost rankings?",
+  "Why are impressions increasing but clicks decreasing?",
+  "Which pages are generating the most organic traffic?",
+  "How are we doing compared to last year?",
+];
+let listening = false;
+const cards = {};
+
+function esc(s) { return s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function md(s) {
+  if (s.includes("No GROQ_API_KEY")) {
+    const [head, ...rest] = s.split("\n\n");
+    return `<p>${esc(head).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</p><pre>${esc(rest.join("\n\n"))}</pre>`;
+  }
+  const out = []; let inList = false;
+  for (const raw of esc(s).split("\n")) {
+    const line = raw.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    if (/^\s*[-•*]\s+/.test(line)) {
+      if (!inList) { out.push("<ul>"); inList = true; }
+      out.push("<li>" + line.replace(/^\s*[-•*]\s+/, "") + "</li>");
+    } else {
+      if (inList) { out.push("</ul>"); inList = false; }
+      if (line.trim()) out.push((/^<b>Answer:<\/b>/.test(line.trim()) ? '<p class="ans">' : /^<b>Say:<\/b>/.test(line.trim()) ? '<p class="say">' : "<p>") + line + "</p>");
+    }
+  }
+  if (inList) out.push("</ul>");
+  return out.join("");
+}
+// Fuller markdown (headings, tables, bullets, bold) for prep notes and the MoM
+function mdFull(s) {
+  const out = []; let list = false, table = false;
+  const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
+  const close = () => { if (list) { out.push("</ul>"); list = false; } if (table) { out.push("</table>"); table = false; } };
+  for (const raw of (s || "").split("\n")) {
+    const line = raw.trimEnd();
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) continue;  // separator row
+      if (list) { out.push("</ul>"); list = false; }
+      const cells = line.trim().slice(1, -1).split("|").map(c => inline(c.trim()));
+      if (!table) { out.push("<table><tr>" + cells.map(c => `<th>${c}</th>`).join("") + "</tr>"); table = true; }
+      else out.push("<tr>" + cells.map(c => `<td>${c}</td>`).join("") + "</tr>");
+      continue;
+    }
+    if (table) { out.push("</table>"); table = false; }
+    const h = line.match(/^(#{1,4})\s+(.*)/);
+    if (h) { close(); out.push(`<h${Math.min(3, h[1].length)}>${inline(h[2])}</h${Math.min(3, h[1].length)}>`); continue; }
+    if (/^\s*[-•*]\s+/.test(line)) {
+      if (!list) { out.push("<ul>"); list = true; }
+      out.push("<li>" + inline(line.replace(/^\s*[-•*]\s+/, "")) + "</li>"); continue;
+    }
+    close();
+    if (line.trim() && line.trim() !== "---") out.push("<p>" + inline(line) + "</p>");
+  }
+  close();
+  return out.join("");
+}
+
+function status(text, level) { const el = $("#status"); el.textContent = text; el.className = "badge " + (level || ""); }
+
+// ---- meeting brief
+function showBrief(b) {
+  const lab = $("#brieflabel");
+  if (!b && isInternal()) { lab.innerHTML = "🏢 Internal team call · name a client in the question to use its data";
+            $("#brieftable").innerHTML = ""; $("#prep").innerHTML = ""; return; }
+  if (!b) { lab.innerHTML = "📝 No meeting brief"; $("#brieftable").innerHTML = ""; $("#prep").innerHTML = "";
+            return; }
+  lab.innerHTML = `📝 Meeting: <b>${esc(b.label)}</b>` + (b.prep ? " · prepared ✓" : "");
+  if (!$("#brieftext").value) $("#brieftext").value = b.text;
+  $("#brieftable").innerHTML = b.table ? tableHtml(b.table) : "";
+  $("#prep").innerHTML = b.prep ? mdFull(b.prep) : "";
+}
+function briefStatus(text, state) { const el = $("#briefstatus"); el.textContent = text; el.className = state || ""; }
+
+// ---- attached documents
+const KIND = {sheet: "📊 sheet", doc: "📄 doc", pdf: "📕 PDF", web: "🌐 web page", crawl: "🕷 crawl"};
+
+// ---- Tech Crawl
+function showCrawl(c, running) {
+  const el = $("#crawlinfo"), b = $("#crawlbtn");
+  b.textContent = running ? "■ Stop crawl" : "🕷 Tech Crawl";
+  b.className = running ? "live" : "";
+  if (running) return;
+  if (!c) { el.textContent = "never crawled"; el.className = "badge"; return; }
+  const days = Math.floor((Date.now() - new Date(c.when)) / 86400000);
+  el.textContent = `crawled ${days < 1 ? "today" : days + "d ago"} · ${c.pages.toLocaleString()} URLs`;
+  el.title = "Full page list: " + c.csv;
+  el.className = "badge " + (days > 7 ? "warn" : "ok");
+}
+function showDocs(list) {
+  list = list || [];
+  $("#docslabel").textContent = list.length ? `📎 ${list.length} doc${list.length > 1 ? "s" : ""}` : "";
+  $("#doclist").innerHTML = list.map(d => `<li><div class="dn"><b>${esc(d.name)}</b>
+      <span class="badge">${KIND[d.kind] || d.kind}</span>
+      <button type="button" data-id="${d.id}" title="Remove this document">✕</button></div>
+      <div class="ds">${esc(d.overview).slice(0, 220)}</div>
+      ${d.summary ? `<details><summary>What वाणी understood</summary><div>${mdFull(d.summary)}</div></details>`
+                  : `<div class="ds">⏳ summary pending (already searchable)</div>`}</li>`).join("");
+  for (const b of $("#doclist").querySelectorAll("button[data-id]"))
+    b.onclick = async () => { const r = await api("/api/docs/remove", {id: b.dataset.id}); showDocs(r.docs);
+                              docStatus("Removed.", ""); };
+}
+// ---- client memory (learned from past calls)
+let memData = null;
+const MEM_TEMPLATE = ["Goals & priorities", "Worries & concerns", "KPIs they watch", "How they like answers",
+  "Sensitive topics", "Business context", "Our open promises", "Relationship & mood"].map(h => "## " + h + "\n- ").join("\n\n");
+function showMemory(m) {
+  memData = m || {profile: "", meetings: []};
+  const v = $("#memview"), meets = memData.meetings || [];
+  if (!memData.profile) {
+    v.innerHTML = `<div class="ds">Nothing learned yet. After each call (Stop listening → MoM), वाणी notes this
+      client's goals, worries, the KPIs they watch, how they like answers and our open promises — and uses it in
+      future answers. You can also add notes yourself with ✏ Edit.</div>`;
+  } else {
+    v.innerHTML = mdFull(memData.profile.split("\n").filter(l => !/\(nothing yet\)/.test(l)).join("\n"));
+  }
+  if (meets.length) v.innerHTML += `<div class="meets">Learned from ${meets.length} call${meets.length > 1 ? "s" : ""}: ` +
+    meets.slice(-5).map(x => `${esc(x.date || "")}${x.mood ? " (" + esc(x.mood) + ")" : ""}`).join(", ") +
+    (memData.updated ? ` · updated ${esc(memData.updated.replace("T", " ").slice(0, 16))}` : "") + "</div>";
+}
+function memStatus(text, state) { const el = $("#memstatus"); el.textContent = text; el.className = state || ""; }
+function memEditing(on) {
+  $("#memedit").hidden = !on; $("#memview").hidden = on;
+  $("#memsave").hidden = !on; $("#memcancel").hidden = !on; $("#memeditbtn").hidden = on; $("#memclear").hidden = on;
+}
+function docStatus(text, state) { const el = $("#docstatus"); el.textContent = text; el.className = state || ""; }
+function readB64(file) {
+  return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = bad;
+                                    r.readAsDataURL(file); });
+}
+async function uploadFiles(files) {
+  for (const f of files) {
+    if (f.size > 25 * 1024 * 1024) { docStatus(`${f.name} is larger than 25 MB.`, "error"); continue; }
+    docStatus(`Uploading ${f.name}…`, "working");
+    const r = await api("/api/docs/upload", {name: f.name, type: f.type, data: await readB64(f)});
+    if (r.error) docStatus(r.error, "error");
+  }
+}
+
+// ---- MoM
+let momText = "";
+function showMom(md, path) {
+  momText = md || "";
+  $("#momcontent").innerHTML = md ? mdFull(md) : '<div class="empty">No MoM yet.</div>';
+  $("#mompath").textContent = path ? "saved: " + path : "";
+  $("#mom").classList.add("open");
+}
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} :
+    {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  return r.json();
+}
+
+let clientInfo = {};
+const isInternal = () => !!(clientInfo[$("#client").value] || {}).internal;
+function applyInternal() { document.body.classList.toggle("internal", isInternal()); if (typeof showExamples === "function") showExamples(); }
+const spk = s => (s === "Client" && isInternal()) ? "Colleagues" : s;
+
+function showMeta(meta) {
+  const el = $("#fresh");
+  if (!meta && isInternal()) { el.textContent = "🏢 Internal call: ask about any client by name"; el.className = "badge ok"; return; }
+  if (!meta) { el.textContent = "No data yet: press Refresh data"; el.className = "badge warn"; return; }
+  const ago = meta.fetched_at ? Math.round((Date.now() - new Date(meta.fetched_at)) / 3600000) : null;
+  el.textContent = `GSC through ${meta.anchor}` + (ago !== null ? ` · fetched ${ago < 1 ? "<1" : ago}h ago` : "") +
+    (meta.has_ga4 ? "" : " · no GA4") + (meta.demo ? " · SYNTHETIC DEMO DATA" : "");
+  el.className = "badge " + (meta.demo ? "warn" : ago > 24 ? "warn" : "ok");
+  if (meta.errors && meta.errors.length) status(meta.errors.join(" | "), "err");
+}
+
+async function loadState() {
+  const s = await api("/api/state");
+  const sel = $("#client"); sel.innerHTML = ""; clientInfo = {};
+  for (const c of s.clients) {
+    clientInfo[c.name] = c;
+    const o = document.createElement("option"); o.value = c.name;
+    o.textContent = c.internal ? "🏢 " + c.name : c.name + (c.has_data ? "" : " (no data)"); sel.appendChild(o);
+  }
+  sel.value = s.selected; applyInternal(); showMeta(s.meta);
+  showAuto(s.auto_answer);
+  const lang = $("#lang"); lang.innerHTML = "";
+  for (const [k, v] of Object.entries(s.lang_modes)) {
+    const o = document.createElement("option"); o.value = k; o.textContent = "🗣 " + v; lang.appendChild(o);
+  }
+  lang.value = s.lang_mode; langTitle();
+  setListening(s.listening);
+  const warn = [];
+  if (!s.groq) warn.push("GROQ_API_KEY missing in .env: no transcription or AI answers (raw facts shown instead)");
+  if (!s.google) warn.push("client_secret.json missing: only the demo client works");
+  if (warn.length) status(warn.join(" · "), "warn");
+  for (const t of s.transcript) addLine(t);
+  showBrief(s.brief); showDocs(s.docs); showMemory(s.memory); showPeople(s.people); showCrawl(s.crawl, s.crawling === s.selected && !!s.crawling);
+  if (s.mom) { momText = s.mom.markdown; $("#momcontent").innerHTML = mdFull(s.mom.markdown);
+               $("#mompath").textContent = "saved: " + s.mom.path; }
+}
+
+function setListening(on) {
+  listening = on; const b = $("#listen");
+  b.textContent = on ? "■ Stop listening" : "Start listening";
+  b.className = on ? "live" : "primary";
+}
+
+function addLine(t) {
+  const box = $("#transcript"); box.querySelector(".empty")?.remove();
+  const d = document.createElement("div");
+  d.className = "line" + (t.question ? " q" : "") + (t.speaker !== "Client" ? " you" : "");
+  d.id = "t-" + t.id;
+  d.innerHTML = `<div class="who"><b>${esc(spk(t.speaker))}</b> ${t.ts}${t.question ? " · question detected" : ""}</div>` +
+    `${esc(t.text)}` + (t.english ? `<div class="en">${esc(t.english)}</div>` : "");
+  d.onclick = () => ask(t.text);
+  box.appendChild(d); box.scrollTop = box.scrollHeight;
+}
+
+function addTranslation(m) {
+  const d = document.getElementById("t-" + m.id); if (!d || d.querySelector(".en")) return;
+  const e = document.createElement("div"); e.className = "en"; e.textContent = m.english; d.appendChild(e);
+  const box = $("#transcript"); box.scrollTop = box.scrollHeight;
+}
+
+function tableHtml(t) {
+  if (Array.isArray(t)) return t.map(tableHtml).join("");
+  if (t.kind === "focus") return focusHtml(t);
+  const rows = t.rows.map(r => {
+    const cls = r.good === null ? "" : r.good ? "up" : "down";
+    return `<tr><td>${esc(r.metric)}</td><td>${r.prev}</td><td>${r.cur}</td><td class="${cls}">${r.chg}</td>` +
+           `<td class="yoy">${r.yoy}</td></tr>`;
+  }).join("");
+  return `<table class="cmp"><tr><th>Metric</th><th>${esc(t.prev)}</th><th>${esc(t.cur)}</th><th>Change</th>` +
+         `<th title="vs ${esc(t.yoy)}">YoY</th></tr>${rows}</table>`;
+}
+
+// focused table: "Top 5 queries with decreased clicks" (+ data-backed reason column)
+function focusHtml(t) {
+  const why = c => /reason|explanation/i.test(c);
+  const chg = c => /^(change|increase|decrease)/i.test(c);
+  // numbers in columns; the reason/explanation goes on its own full-width line under each row (fits the sidebar)
+  const wi = t.columns.findIndex(why);
+  const cols = t.columns.filter((c, j) => j !== wi);
+  const head = cols.map(c => `<th>${esc(c)}</th>`).join("");
+  const body = t.rows.length ? t.rows.map((r, i) => {
+      const g = t.good[i];
+      const cells = r.map((v, j) => {
+        if (j === wi) return "";
+        const cls = chg(t.columns[j]) && g !== null ? (g ? "up" : "down") : "";
+        return `<td class="${cls}">${esc(String(v))}</td>`;
+      }).join("");
+      const reason = wi >= 0 ? `<tr class="whyrow"><td colspan="${cols.length}"><b>${esc(t.columns[wi])}:</b> ` +
+                               `${esc(String(r[wi]))}</td></tr>` : "";
+      return `<tr>${cells}</tr>${reason}`;
+    }).join("")
+    : `<tr><td colspan="${cols.length}">No matching rows for this period.</td></tr>`;
+  return `<div class="tbltitle">${esc(t.title)}</div><div class="tblwrap"><table class="focus"><tr>${head}</tr>${body}</table></div>`;
+}
+
+// ---- previous questions: only the current answer stays on screen
+let histCount = 0;
+function archiveCurrent() {
+  const cur = [...$("#answers").querySelectorAll(".card")];
+  if (!cur.length) return;
+  const old = $("#oldcards"); old.querySelector(".empty")?.remove();
+  for (const c of cur.reverse()) { c.classList.remove("new"); old.prepend(c); histCount++; }
+  $("#histn").textContent = histCount;
+}
+function showHistory(open) {
+  $("#history").hidden = !open; $("#answers").hidden = open;
+  const b = $("#histbtn"); b.classList.toggle("open", open);
+  b.firstChild.textContent = open ? "⬅ Back to current answer " : "🕘 Previous asked questions ";
+}
+
+// ---- detected questions: original + up to 3 suggestions; auto ON answers the original after 2 s
+function showAuto(on) {
+  $("#auto").checked = on;
+  $("#autolbl").classList.toggle("on", on);
+  $("#autotxt").textContent = "Auto-answer " + (on ? "ON" : "OFF");
+}
+function pick(qid, index) { api("/api/pick", {qid, index}); }
+function addQuestion(m) {
+  const box = $("#detected");
+  const c = document.createElement("div"); c.className = "qcard" + (m.unsure ? " unsure" : ""); c.id = "q-" + m.qid;
+  const clar = m.clarified && m.clarified.trim() !== m.question.trim()
+    ? `<div class="clar">understood as: ${esc(m.clarified)}</div>` : "";
+  const head = m.unsure ? `<b>🎧 Not sure I heard it right</b> pick the question they meant`
+             : m.auto ? `<b>🎧 Client asked</b> answering this in ${m.window_ms / 1000}s — or pick a better match`
+                      : `<b>🎧 Client asked</b> Auto-answer OFF — click a question to answer it`;
+  c.innerHTML = `<div class="qhead">${head}</div>
+    <button type="button" class="qorig" data-i="-1"><kbd>0</kbd>${esc(m.question)}${clar}</button>
+    ${m.suggestions.map((s, i) => `<button type="button" class="sug" data-i="${i}"><kbd>${i + 1}</kbd>${esc(s)}</button>`).join("")}
+    ${m.auto ? '<div class="timer"><i></i></div>' : ""}`;
+  for (const b of c.querySelectorAll("button")) b.onclick = () => pick(m.qid, +b.dataset.i);
+  c.querySelector(".qhead").onclick = () => c.classList.remove("compact");
+  box.prepend(c);
+  while (box.children.length > 3) box.lastElementChild.remove();
+  if (m.auto) {  // countdown bar
+    const bar = c.querySelector(".timer i");
+    requestAnimationFrame(() => { bar.style.transitionDuration = m.window_ms + "ms"; bar.style.width = "0"; });
+  }
+}
+function resolveQuestion(m) {
+  const c = document.getElementById("q-" + m.qid); if (!c) return;
+  c.classList.add("done");
+  c.querySelector(`button[data-i="${m.picked}"]`)?.classList.add("picked");
+  c.querySelector(".timer")?.remove();
+  setTimeout(() => c.remove(), 900);
+}
+// keys 0-3 pick for the newest open question (when not typing)
+document.addEventListener("keydown", e => {
+  if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (!/^[0-3]$/.test(e.key)) return;
+  const c = $("#detected .qcard:not(.done)"); if (!c) return;
+  const b = c.querySelector(`button[data-i="${e.key === "0" ? -1 : +e.key - 1}"]`);
+  if (b) { e.preventDefault(); b.click(); }
+});
+
+function chip(text, cls) { return `<span class="chip ${cls || ""}">${text}</span>`; }
+
+function onMsg(m) {
+  if (m.type === "transcript") addLine(m);
+  else if (m.type === "transcript_remove") document.getElementById("t-" + m.id)?.remove();
+  else if (m.type === "translation") addTranslation(m);
+  else if (m.type === "meta") { if (m.meta && m.meta.client === $("#client").value) showMeta(m.meta); }
+  else if (m.type === "level") { if (m.speaker === "Client") $("#lvl").style.width = Math.max(0, m.level) * 100 + "%"; }
+  else if (m.type === "status") status(m.text, m.level);
+  else if (m.type === "pending") {
+    const el = $("#pending");
+    if (m.state === "clear") { el.classList.remove("on"); el.textContent = ""; }
+    else { el.classList.add("on");
+           el.textContent = (m.state === "waiting" ? "⏸ Waiting for the rest of the question: " : "🎧 Listening: ") +
+                            "“" + m.text.slice(-160) + "”"; }
+  }
+  else if (m.type === "question_flag") {
+    for (const id of m.ids) { const d = document.getElementById("t-" + id); if (d) d.classList.add("q"); }
+  }
+  else if (m.type === "brief") showBrief(m.brief);
+  else if (m.type === "brief_status") {
+    briefStatus(m.text, m.state);
+    if (m.state === "working") $("#brieflabel").innerHTML = "📝 Preparing… " + esc(m.text);
+    if (m.state === "ready") status(m.text, "ok");
+  }
+  else if (m.type === "crawl_status") {
+    const mine = m.client === $("#client").value;
+    status("🕷 " + (mine ? "" : m.client + ": ") + m.text, m.state === "error" ? "err" : m.state === "ready" ? "ok" : "");
+    if (mine) showCrawl(m.crawl || null, m.state === "working");
+    if (mine && m.state !== "working" && !m.crawl) api("/api/state").then(s => showCrawl(s.crawl, false));
+  }
+  else if (m.type === "question_detected") addQuestion(m);
+  else if (m.type === "question_resolved") resolveQuestion(m);
+  else if (m.type === "docs") showDocs(m.docs);
+  else if (m.type === "memory") showMemory(m.memory);
+  else if (m.type === "people") showPeople(m.people);
+  else if (m.type === "memory_status") { memStatus(m.text, m.state); status(m.text, m.state === "error" ? "err" : m.state === "ready" ? "ok" : ""); }
+  else if (m.type === "doc_status") { docStatus(m.text, m.state); if (m.state === "ready") status(m.text, "ok"); }
+  else if (m.type === "mom") showMom(m.markdown, m.path);
+  else if (m.type === "notes_updated") {
+    status(`🗂 Meeting notes saved: ${m.title} (${m.month})`, "ok");
+    if ($("#pnotes").classList.contains("open") && !pn.id) pnLoad();
+  }
+  else if (m.type === "mom_status") status(m.text, m.state === "error" ? "err" : m.state === "ready" ? "ok" : "");
+  else if (m.type === "answer_start") {
+    const box = $("#answers"); box.querySelector(".empty")?.remove();
+    archiveCurrent(); showHistory(false);  // new answer takes the full space; older ones go behind the button
+    for (const q of document.querySelectorAll("#detected .qcard:not(.done)")) q.classList.add("compact");
+    const c = document.createElement("div"); c.className = "card new";
+    const clar = m.clarified && m.clarified.trim() !== (m.question || "").trim()
+      ? `<div class="clar">understood as: ${esc(m.clarified)}</div>` : "";
+    const src = {auto: "🎧 heard", picked: "👆 suggested question"}[m.source] || "⌨ asked";
+    c.innerHTML = `<div class="q">${src}: <b>${esc(m.question)}</b></div>
+      ${clar}${m.table ? tableHtml(m.table) : ""}<div class="body"></div><div class="chips"></div>`;
+    box.prepend(c);
+    { const r = c.getBoundingClientRect();  // bring a new answer into view if it starts off-screen
+      if (r.top < 0 || r.top > innerHeight * 0.65) c.scrollIntoView({behavior: "smooth", block: "start"}); }
+    cards[m.id] = {el: c, text: "", sections: m.sections, cmp: m.cmp};
+  } else if (m.type === "answer_token") {
+    const c = cards[m.id]; if (!c) return;
+    c.text += m.token; c.el.querySelector(".body").innerHTML = md(c.text);
+  } else if (m.type === "answer_done") {
+    const c = cards[m.id]; if (!c) return;
+    const chips = [];
+    if (c.cmp) chips.push(chip(c.cmp.toUpperCase()));
+    if (m.cached) chips.push(chip("cached", "fast"));
+    if (m.stt_ms != null) chips.push(chip(`speech→text ${m.stt_ms} ms`));
+    if (m.understand_ms != null) chips.push(chip(`understood ${m.understand_ms} ms`));
+    if (m.retrieval_ms != null) chips.push(chip(`data ${m.retrieval_ms} ms`, "fast"));
+    if (m.ttft_ms != null) chips.push(chip(`first words ${m.ttft_ms} ms`, m.ttft_ms < 1500 ? "fast" : "slow"));
+    if (m.total_ms != null) chips.push(chip(`total ${m.total_ms} ms`));
+    if (c.sections) chips.push(chip("facts: " + c.sections.join(", ")));
+    c.el.querySelector(".chips").innerHTML = chips.join("");
+  }
+}
+
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = e => onMsg(JSON.parse(e.data));
+  ws.onclose = () => { status("Disconnected from server, retrying…", "err"); setTimeout(connect, 1500); };
+  ws.onopen = () => { if ($("#status").textContent.startsWith("Disconnected")) status("Reconnected", "ok"); };
+  setInterval(() => ws.readyState === 1 && ws.send("ping"), 20000);
+}
+
+function ask(q) { if (q.trim()) api("/api/ask", {question: q}); }
+
+// ---- type-ahead: up to 3 related questions while typing (local, instant)
+let taSel = -1, taTimer = null, taItems = [];
+function renderTA() {
+  const typed = $("#question").value.trim().toLowerCase().split(/\s+/).filter(w => w.length > 2);
+  const hl = s => esc(s).replace(new RegExp(`\\b(${typed.map(w => w.replace(/[^\w-]/g, "")).filter(Boolean).join("|") || "^$"})`, "gi"), "<b>$1</b>");
+  $("#typeahead").innerHTML = taItems.map((s, i) => `<div data-i="${i}" class="${i === taSel ? "sel" : ""}">${hl(s)}</div>`).join("");
+  for (const d of $("#typeahead").children) d.onmousedown = e => { e.preventDefault(); submitAsk(taItems[+d.dataset.i]); };
+}
+function hideTA() { taItems = []; taSel = -1; renderTA(); }
+function submitAsk(q) { hideTA(); ask(q); $("#question").value = ""; }
+$("#question").addEventListener("input", () => {
+  clearTimeout(taTimer);
+  const q = $("#question").value;
+  if (q.trim().length < 3) return hideTA();
+  taTimer = setTimeout(async () => {
+    const r = await fetch("/api/suggest?q=" + encodeURIComponent(q)).then(x => x.json());
+    if ($("#question").value !== q) return;  // user kept typing
+    taItems = r.suggestions || []; taSel = -1; renderTA();
+  }, 120);
+});
+$("#question").addEventListener("keydown", e => {
+  if (!taItems.length) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    taSel = (taSel + (e.key === "ArrowDown" ? 1 : taItems.length) + 1) % (taItems.length + 1) - 1;
+    renderTA();
+  } else if (e.key === "Tab" && taSel >= 0) { e.preventDefault(); $("#question").value = taItems[taSel]; hideTA(); }
+  else if (e.key === "Escape") hideTA();
+});
+$("#question").addEventListener("blur", () => setTimeout(hideTA, 150));
+$("#askform").onsubmit = e => {
+  e.preventDefault();
+  submitAsk(taSel >= 0 && taItems[taSel] ? taItems[taSel] : $("#question").value);
+};
+$("#client").onchange = async e => {
+  status("Loading " + e.target.value + "…");
+  const r = await api("/api/select", {name: e.target.value});
+  if (r.error) return status(r.error, "err");
+  applyInternal();
+  $("#brieftext").value = ""; showBrief(r.brief || null); briefStatus(""); showDocs(r.docs); docStatus("");
+  showCrawl(r.crawl || null, false); showMemory(r.memory); showPeople(r.people); memEditing(false); memStatus("");
+  if (r.internal) { showMeta(null); return status("Internal team call: questions use the data of the client you name; notes and MoM are written for our team.", "ok"); }
+  if (!r.has_data) { showMeta(null); return status("No data for this client yet. Press Refresh data.", "warn"); }
+  showMeta(r); status("Loaded " + r.client, "ok");
+};
+$("#histbtn").onclick = () => showHistory($("#history").hidden);
+$("#briefbtn").onclick =() => $("#briefbtn").classList.toggle("on", $("#briefpanel").classList.toggle("open"));
+$("#memeditbtn").onclick = () => { $("#memedit").value = (memData && memData.profile) || MEM_TEMPLATE; memEditing(true); };
+$("#memcancel").onclick = () => memEditing(false);
+$("#memsave").onclick = async () => {
+  const r = await api("/api/memory/save", {text: $("#memedit").value});
+  if (r.error) return memStatus(r.error, "error");
+  showMemory(r.memory); memEditing(false); memStatus("Saved. Used from the next answer.", "ready");
+};
+$("#memclear").onclick = async () => {
+  if (!confirm("Forget everything वाणी learned about this client?")) return;
+  const r = await api("/api/memory/clear", {}); showMemory(r.memory); memStatus("Memory cleared.", "");
+};
+$("#briefgo").onclick = async () => {
+  const text = $("#brieftext").value.trim();
+  if (!text) return briefStatus("Write what the meeting is about first.", "error");
+  const r = await api("/api/brief", {text});
+  if (r.error) briefStatus(r.error, "error"); else briefStatus("Starting…", "working");
+};
+$("#briefclear").onclick = async () => {
+  await api("/api/brief/clear", {}); $("#brieftext").value = ""; showBrief(null); briefStatus("Brief cleared.");
+};
+$("#docfile").onchange = async e => { await uploadFiles([...e.target.files]); e.target.value = ""; };
+$("#doclinkgo").onclick = async () => {
+  const url = $("#doclink").value.trim();
+  if (!url) return docStatus("Paste a link first.", "error");
+  docStatus("Reading the link… (a private Google file opens a one-time Google sign-in window)", "working");
+  const r = await api("/api/docs/link", {url});
+  if (r.error) docStatus(r.error, "error"); else $("#doclink").value = "";
+};
+$("#doclink").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#doclinkgo").click(); } };
+{ const box = $("#docsbox");
+  box.ondragover = e => { e.preventDefault(); box.classList.add("drag"); };
+  box.ondragleave = () => box.classList.remove("drag");
+  box.ondrop = e => { e.preventDefault(); box.classList.remove("drag"); uploadFiles([...e.dataTransfer.files]); }; }
+$("#mombtn").onclick = () => $("#mom").classList.add("open");
+$("#momclose").onclick = () => $("#mom").classList.remove("open");
+$("#momcopy").onclick = async () => { if (momText) { await navigator.clipboard.writeText(momText); status("MoM copied", "ok"); } };
+$("#momregen").onclick = async () => {
+  const r = await api("/api/mom", {});
+  if (r.error) status(r.error, "err"); else { $("#momcontent").innerHTML = '<div class="empty">⏳ Writing the MoM…</div>'; }
+};
+$("#crawlbtn").onclick = async () => {
+  const r = await api("/api/crawl", {name: $("#client").value});
+  if (r.error) status(r.error, "err");
+  else if (r.stopping) status("🕷 Stopping the crawl… pages crawled so far are kept.", "warn");
+  else showCrawl(null, true);
+};
+$("#refresh").onclick = async () => {
+  $("#refresh").disabled = true;
+  const r = await api("/api/prefetch", {name: $("#client").value});
+  $("#refresh").disabled = false;
+  if (!r.error) showMeta(r);
+};
+$("#listen").onclick = async () => {
+  const r = await api("/api/listen", {on: !listening, mic: $("#mic").checked});
+  setListening(r.listening);
+  if (r.error) status(r.error, "err");
+  else if (r.listening) status("Meeting started: listening to Teams audio" + ($("#mic").checked ? " + our mic" : "") + "…", "ok");
+  else if (r.mom) { status("Meeting ended. Writing the Minutes of Meeting…", "");
+                    $("#momcontent").innerHTML = '<div class="empty">⏳ Writing the Minutes of Meeting…</div>'; }
+  else status("Stopped", "ok");
+};
+$("#auto").onchange = async e => {
+  const r = await api("/api/auto", {on: e.target.checked}); showAuto(r.auto_answer);
+  status(r.auto_answer ? "Auto-answer ON: detected questions are answered after 2 s (pick a suggestion to override)."
+                       : "Auto-answer OFF: questions and suggestions are shown; click one to answer.", "ok");
+};
+$("#lang").onchange = e => { api("/api/lang", {mode: e.target.value}); langTitle(); };
+function langTitle() {
+  const s = $("#lang"), o = s.options[s.selectedIndex];
+  s.title = `Client speaks: ${o ? o.textContent.replace("🗣 ", "") : "?"} (answers are always English). Click to change.`;
+}
+
+// ---- Mini Vani: compact window with only suggested questions + answers
+$("#minibtn").onclick = () => {
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.open_mini) window.pywebview.api.open_mini();
+  else window.open("/mini", "minivani", "width=340,height=460,resizable=yes");  // browser: small pop-up
+};
+
+// ---- Attendees (speaker-aware notes, Phase 1)
+let ppl = null;
+function pplStatus(text, state) { const el = $("#pplstatus"); el.textContent = text || ""; el.className = state || ""; }
+function pchips(sel, names, cls, onRemove) {
+  const el = $(sel); el.innerHTML = "";
+  if (!names.length) { el.innerHTML = '<span class="badge">none yet</span>'; return; }
+  for (const n of names) {
+    const c = document.createElement("span"); c.className = "pchip " + cls; c.textContent = n;
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.title = "Remove " + n;
+    x.onclick = () => onRemove(n); c.append(x); el.append(c);
+  }
+}
+function showPeople(p) {
+  ppl = p;
+  if (!p || !p.enabled) { $("#pplbox").hidden = true; $("#psugg").innerHTML = ""; return; }
+  $("#pplbox").hidden = false;
+  if (document.activeElement !== $("#pplme")) $("#pplme").value = p.me || "";
+  $("#pplclabel").textContent = $("#client").value || "Client";
+  $("#pplclabel").title = "Client: " + ($("#client").value || "");
+  pchips("#pplteam", p.team, "ours", async n => showPeople((await api("/api/people/team", {team: p.team.filter(x => x !== n)})).people));
+  pchips("#pplclient", p.client, "client", async n => showPeople((await api("/api/people/client", {people: p.client.filter(x => x !== n)})).people));
+  for (const sel of ["#pplsugg", "#psugg"]) {
+    const el = $(sel); el.innerHTML = "";
+    for (const s of p.suggestions || []) {
+      const row = document.createElement("div"); row.className = "psrow";
+      row.innerHTML = `<span class="n">👤 New person: <b>${esc(s.name)}</b></span>`;
+      for (const [side, label] of [["client", "Client"], ["ours", "Our team"]]) {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+        if (s.side === side) { b.className = "on"; b.textContent = "✓ " + label; }
+        b.onclick = async () => showPeople((await api("/api/people/accept", {name: s.name, side})).people);
+        row.append(b);
+      }
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.title = "Not a person / ignore";
+      x.onclick = async () => showPeople((await api("/api/people/dismiss", {name: s.name})).people);
+      row.append(x); el.append(row);
+    }
+  }
+}
+function parsePeople(text, side) {
+  const out = [];
+  for (let grp of text.split(";")) {
+    let s = side;
+    const m = grp.match(/\(([^)]*)\)\s*$/);
+    if (m) {
+      const t = m[1].trim().toLowerCase();
+      s = /^(us|our|ours|team|internal|we|opositive)/.test(t) ? "ours" : /client/.test(t) ? "client" : s;
+      grp = grp.slice(0, m.index);
+    }
+    for (const n of grp.split(/,|\band\b|&/i)) { const nm = n.trim(); if (nm) out.push([nm, s]); }
+  }
+  return out;
+}
+async function pplAdd() {
+  const items = parsePeople($("#ppladd").value, $("#pplside").value);
+  if (!items.length || !ppl) return;
+  const ours = items.filter(i => i[1] === "ours").map(i => i[0]), cl = items.filter(i => i[1] === "client").map(i => i[0]);
+  let r = null;
+  if (ours.length) r = await api("/api/people/team", {team: [...ppl.team, ...ours]});
+  if (cl.length) r = await api("/api/people/client", {people: [...(r ? r.people.client : ppl.client), ...cl]});
+  if (r && r.error) { pplStatus(r.error, "error"); return; }
+  $("#ppladd").value = ""; pplStatus(`Added ${items.length} name${items.length > 1 ? "s" : ""}.`, "ready");
+  showPeople(r.people);
+}
+$("#ppladdbtn").onclick = pplAdd;
+$("#ppladd").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); pplAdd(); } };
+$("#pplme").onchange = async e => { showPeople((await api("/api/people/team", {me: e.target.value})).people);
+                                    pplStatus("Your name is saved.", "ready"); };
+$("#pplpast").onclick = async () => {
+  pplStatus("Reading this client's past MoMs…", "");
+  const r = await api("/api/people/past", {});
+  if (r.people) showPeople(r.people);
+  const n = (r.people && r.people.suggestions || []).length;
+  pplStatus(r.error || (n ? `${n} name${n > 1 ? "s" : ""} found: confirm each below.` : "No new names found in past MoMs."),
+            r.error ? "error" : "ready");
+};
+
+// ---- Previous Meeting Notes: month folders → meetings → short summary
+const pn = {months: [], month: null, id: null};
+async function pnLoad() {
+  const r = await api("/api/notes"); pn.months = r.months || [];
+  const sel = $("#pnclient"), keep = sel.value;
+  const clients = [...new Set(pn.months.flatMap(m => m.meetings.map(x => x.client)))].sort();
+  sel.innerHTML = '<option value="">All clients</option>' + clients.map(c => `<option>${esc(c)}</option>`).join("");
+  sel.value = clients.includes(keep) ? keep : "";
+  pn.month && pnFiltered().some(m => m.key === pn.month) ? pnMonth(pn.month) : pnMonths();
+}
+function pnFiltered() {
+  const c = $("#pnclient").value;
+  return pn.months.map(m => ({...m, meetings: m.meetings.filter(x => !c || x.client === c)}))
+                  .filter(m => m.meetings.length);
+}
+function pnCrumbs(parts) {
+  const el = $("#pncrumbs"); el.innerHTML = "";
+  parts.forEach(([label, fn], i) => {
+    if (i) el.append(" → ");
+    if (fn && i < parts.length - 1) { const a = document.createElement("a"); a.textContent = label; a.onclick = fn; el.append(a); }
+    else { const b = document.createElement("b"); b.textContent = label; el.append(b); }
+  });
+}
+function pnMonths() {
+  pn.month = null; pn.id = null;
+  pnCrumbs([["Previous Meeting Notes"]]);
+  const months = pnFiltered(), box = $("#pncontent");
+  if (!months.length) { box.innerHTML = '<div class="empty">No meeting notes yet. They are saved automatically ' +
+    'after every call (when you press <b>Stop listening</b>).</div>'; return; }
+  box.innerHTML = "";
+  for (const m of months) {
+    const row = document.createElement("div"); row.className = "pnrow";
+    row.innerHTML = `<span>📁</span><span class="t">${esc(m.label)}</span>` +
+      `<span class="m">${m.meetings.length} meeting${m.meetings.length > 1 ? "s" : ""}</span>`;
+    row.onclick = () => pnMonth(m.key); box.append(row);
+  }
+}
+function pnMonth(key) {
+  const m = pnFiltered().find(x => x.key === key); if (!m) return pnMonths();
+  pn.month = key; pn.id = null;
+  pnCrumbs([["Previous Meeting Notes", pnMonths], [m.label]]);
+  const box = $("#pncontent"); box.innerHTML = "";
+  for (const x of m.meetings) {
+    const row = document.createElement("div"); row.className = "pnrow";
+    row.innerHTML = `<span>📝</span><span class="t">${esc(x.title)}</span><span class="m">${esc(x.time)}</span>`;
+    row.onclick = () => pnOpen(x, m); box.append(row);
+  }
+}
+async function pnOpen(x, m) {
+  pn.id = x.id;
+  pnCrumbs([["Previous Meeting Notes", pnMonths], [m.label, () => pnMonth(m.key)], [x.title]]);
+  const box = $("#pncontent");
+  box.innerHTML = `<div class="empty">⏳ ${x.ready ? "Opening…" : "Writing a short summary of this meeting (first time only)…"}</div>`;
+  const r = await api("/api/notes/" + encodeURIComponent(x.id));
+  if (pn.id !== x.id) return;  // user moved on
+  if (r.error) { box.innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+  x.ready = true;
+  box.innerHTML = `<div class="pnhead"><b>${esc(r.client)} · ${esc(r.date)}, ${esc(r.time)}</b>` +
+    `<button type="button" id="pncopy">Copy</button><button type="button" id="pnfullbtn">📄 Full MoM</button></div>` +
+    mdFull(r.summary) + `<div class="badge">saved: ${esc(r.note_path)}</div><div class="pnfull" id="pnfull" hidden></div>`;
+  $("#pncopy").onclick = async () => { await navigator.clipboard.writeText(`${r.client} – ${r.date}, ${r.time}\n\n${r.summary}`);
+                                       status("Meeting notes copied", "ok"); };
+  $("#pnfullbtn").onclick = () => {
+    const f = $("#pnfull"); f.hidden = !f.hidden;
+    if (!f.innerHTML) f.innerHTML = mdFull(r.mom);
+    $("#pnfullbtn").textContent = f.hidden ? "📄 Full MoM" : "Hide full MoM";
+    if (!f.hidden) f.scrollIntoView({behavior: "smooth"});
+  };
+}
+$("#pnbtn").onclick = () => { $("#pnotes").classList.add("open"); pnLoad(); };
+$("#pnclose").onclick = () => $("#pnotes").classList.remove("open");
+$("#pnotes").onclick = e => { if (e.target.id === "pnotes") $("#pnotes").classList.remove("open"); };
+$("#pnclient").onchange = () => pn.month ? pnMonth(pn.month) : pnMonths();
+
+// ---- sidebar mode: desktop overlay (pywebview) or ?sidebar=1 in a browser
+if (new URLSearchParams(location.search).has("sidebar")) document.body.classList.add("sidebar");
+$("#exbtn").onclick = () => document.body.classList.toggle("show-ex");
+function shield(hidden, ok) {
+  const el = $("#shield");
+  if (ok === false) { el.textContent = "⚠ not supported on this Windows"; el.className = "shield off"; return; }
+  el.textContent = hidden ? "🛡 invisible to screen share" : "👁 visible in screen share";
+  el.className = "shield" + (hidden ? "" : " off");
+}
+window.addEventListener("pywebviewready", async () => {
+  document.body.classList.add("sidebar");
+  $("#ontop").parentElement.style.display = ""; $("#hide").parentElement.style.display = "";
+  const api_ = window.pywebview.api;
+  const st = await api_.status();
+  $("#ontop").checked = st.on_top; $("#hide").checked = st.hidden; shield(st.hidden, st.supported);
+  $("#ontop").onchange = e => api_.set_on_top(e.target.checked);
+  $("#hide").onchange = async e => { const r = await api_.set_hidden(e.target.checked); shield(r.hidden, r.supported); };
+});
+if (!window.pywebview) { $("#ontop").parentElement.style.display = "none"; $("#hide").parentElement.style.display = "none"; }
+const EXAMPLES_INT = [
+  "How did Aramya's non-branded clicks do last month?",
+  "Which Novo NZ pages lost the most clicks last month?",
+  "How is CHOSEN doing compared to last year?",
+  "Which Tempsens keywords lost rankings this month?",
+  "What is the best way to plan internal linking for a new blog section?",
+];
+function showExamples() {
+  const box = $("#examples"); box.innerHTML = "";
+  for (const q of (isInternal() ? EXAMPLES_INT : EXAMPLES)) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => ask(q);
+    box.appendChild(b);
+  }
+}
+showExamples();
+loadState(); connect();
+</script>
+</body>
+</html>

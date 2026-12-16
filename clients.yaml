@@ -1,0 +1,120 @@
+# One entry per client. Find IDs with:  python -m app.cli list
+#   gsc_site:     exactly as Search Console shows it
+#   ga4_property: numeric GA4 property ID (not the G- measurement ID); leave out if none
+#   brand_terms:  brand words (speech-to-text hints; fallback for the branded split)
+#   brand_regex:  the AGREED branded regex from the Project Brand Regex sheet:
+#                 https://docs.google.com/spreadsheets/d/1of-MeTVAObkGRtxDmIYVYOQ0QoRp38aIOkLsH2B2k5k (Project_Brand_Regex)
+#                 Used exactly as written for the GSC branded / non-branded split and for tagging queries.
+#
+# A synthetic "Demo Client" is always available for testing.
+
+clients:
+  - name: Aramya
+    gsc_site: "sc-domain:aramya.in"
+    ga4_property: "358818243"          # kalira-web-prod
+    brand_terms: ["aramya"]
+    brand_regex: '(?i)(www\.)?(aramya|aaramya|aarmaya|armeya|aromya|arangya|aarmya|amayra|araamya|aramaya|aramay|aramy|aramys|aramia|aramiya|armaya|armya|armiya|armanya|amarya|amaraya|amraya|amaya|aranya|arayama|arayma|aryama|aryma|araaliya|ar\s*maya|aram|aramanya|arameya|aramnya|aramua|arayna|aremya|armaiya|aromaya|aromiya|arsmya|amerya|amalya|amanya|amara|amari|amariya|ameya|amriya|a\s*ramya|ramya|ahamya|aarambhya|agamya|arya|आरम्या)(\s*\.?\s*in)?'
+
+  - name: Garden Vareli
+    gsc_site: "sc-domain:gardenvareli.com"
+    ga4_property: "511606127"
+    brand_terms: ["garden vareli", "gardenvareli", "vareli"]
+    brand_regex: 'garden\s?vareli|garden|vareli|garden\s?varli|garden\s?varelli|garden\s?varely|gsml|gsmpl|gardan'
+
+  - name: Banyan Nation
+    gsc_site: "sc-domain:banyannation.com"
+    ga4_property: "447551006"
+    brand_terms: ["banyan"]
+    brand_regex: 'banyan nation|banyannation|banyan|bnyan'
+
+  - name: CHOSEN
+    gsc_site: "sc-domain:chosenstore.in"
+    ga4_property: "320100459"          # chosenstore - GA4
+    brand_terms: ["chosen"]
+    brand_regex: '(?i)chosen|\bch+(?:[oieu][aeiouy]*)?[sz]+[aeouywrsd]*[nmb]|\bchooen|\bcho ?se ?n\b|\bchose\b|\bchoo?se ?(?:store|shop|derma|by)|\bche?store|चो(?:से|ज़|ज)न'
+
+  - name: Just Herbs
+    gsc_site: "sc-domain:justherbs.in"
+    ga4_property: "309898583"          # Just Herbs - GA4 (verified: others have 0 organic sessions)
+    brand_terms: ["just herbs", "justherbs", "just herb"]
+
+  - name: Kilig
+    gsc_site: "sc-domain:mykilig.com"
+    ga4_property: "400479264"
+    brand_terms: ["kilig"]
+
+  - name: Organica
+    gsc_site: "sc-domain:organicawater.com"
+    ga4_property: "405923820"
+    brand_terms: ["organica"]
+
+  - name: Navigo
+    gsc_site: "sc-domain:shopnavigo.com"
+    ga4_property: "489874914"
+    brand_terms: ["navigo"]
+    brand_regex: '(?i)(shop\s?navigo|shop+igo|navigo|navigò|navi[\s\-\.]+go|nav[\s\-\.]+go|go\s?\.?/?\s?navi\b|nav[iey]?g[o0]\b|navg\b|navgi\b|navigp|navigop|navigpo|navifgo|navifo|navigfo|naviigo|naviggo|navigio|navgio|navgao|navigao|naviago|navago|navego|navogo|nevigo|nevago|nivago|nvigo|nqvigo|nagivo|bavigo|navibo|navig9|naviqo|naveqo|navuqo|vavigo|nagigo|navugo|navugi|nivigo|nivigu|navogi|nacigo|nacugo|naviog|novigo|navigi\b|navigk\b|navigl\b|navige\b|nabigo|navvigo|nsvigo|nzvigo|naviogo|naivigo|naavigo|nawigo|naviho|naviwo|navioo|dravigo|indavigo|navargo|mavigo|mivigo|navisgo|nvaigo|naivgo|naivog|natigo|vanigo|kavigo|tavigo|quavigo|navijo|noigo|naigo|navl[ıi]ngo|навиго)'
+
+  - name: StayVista
+    gsc_site: "sc-domain:stayvista.com"
+    ga4_property: "321771071"          # StayvistaGA4
+    brand_terms: ["stayvista", "stay vista"]
+    brand_regex: '(stayvista|stay\s?vista|vista\s?stay|vistastay|stavista|vista homes|vista villa|vista)'
+
+  - name: Wellversed
+    gsc_site: "sc-domain:wellversed.in"
+    ga4_property: "289654899"          # Wellversed - GA4 (verified)
+    brand_terms: ["wellversed", "well versed", "ketofy", "wellcore", "doctor's choice"]
+    brand_regex: 'wellversed|well versed|well|wellcore|well core|youwefit|you we fit|weelcore|ketofy|zero sugar|welcore|wel|weel|dynamite|warrior|velcro|wllcore|okami|willcore|uvfit|wallcore|will core|वेलकोर|well ore|welcor|wellcor|wellver|welverse|wellcpre|velcore|wel core|wellcorw|welserved|wellcorrr|wellveraed|wellvered|wellvers|wellvore|well.core|wellcersed|wellcire|wellcoee|well cersed|wellcord|wellverde|wellwerse|wellxore|welvers|wellworn|you fit|yuvi fit|velcor|walcore|osmo'
+
+  - name: Mint & Co
+    gsc_site: "https://mintand.co/"
+    ga4_property: "484638180"
+    brand_terms: ["mint & co", "mint and co", "mintand", "mint&co", "mint co", "mint n co", "mintandco"]
+    brand_regex: 'mint & co|mint & co.|mint uae|mintand|mint co|mint n co|mint&co|mint mena|mint and co|mint agency|m int|mint and.co|brand mint|dubai|mint dubai|mint market|mint and|mint real estate|mint fzco|min t|co mint|mint branding|mint development|mint.co|mint property|mint performance marketing clients|mint performance marketing contact number|mint performance marketing'
+
+  - name: Rangita
+    gsc_site: "https://rangita.com/"
+    ga4_property: "447198975"
+    brand_terms: ["rangita"]
+    brand_regex: 'rangita|rangitha|rangeeta'
+
+  - name: Tempsens
+    gsc_site: "https://tempsens.com/"
+    ga4_property: "355044505"
+    brand_terms: ["tempsens"]
+    brand_regex: 'tempsens'
+
+  - name: Jo Mercer AU
+    gsc_site: "https://www.jomercer.com.au/"
+    ga4_property: "325380929"          # Jo Mercer GA4 - AU
+    brand_terms: ["jo mercer", "jomercer"]
+
+  - name: Novo AU
+    gsc_site: "https://www.novoshoes.com.au/"
+    ga4_property: "318983635"
+    brand_terms: ["novo"]
+    brand_regex: 'novo'
+
+  - name: Novo NZ
+    gsc_site: "https://www.novoshoes.co.nz/"
+    ga4_property: "320995979"
+    brand_terms: ["novo"]
+    brand_regex: 'novo'
+
+  - name: Shoe Connection NZ
+    gsc_site: "https://www.shoeconnection.co.nz/"
+    # no GA4 property visible to this Google account -> Search Console only
+    brand_terms: ["shoe connection", "shoeconnection"]
+    brand_regex: 'connec|conec|conn|shoe ?co\b|shoeco'
+
+  - name: Tennis Shop UAE
+    gsc_site: "https://www.tennisshop.ae/"
+    ga4_property: "325357988"
+    brand_terms: ["tennis shop", "tennisshop"]
+    brand_regex: '^tennis shop ae$|^tennisshop\.ae$|^tennis shop uae$|^tennis shop\.ae$|^tennisshop ae$|^tennis ae$|^tennisshop\.ae \| dubai marina$'
+
+  - name: Under Armour India
+    gsc_site: "https://www.underarmour.in/"
+    ga4_property: "344038228"          # underarmour.in - GA4 (verified: other has ~0 organic)
+    brand_terms: ["under armour", "underarmour", "under armor", "ua "]
+    brand_regex: 'under armour|underarmour|ua|project rock|curry|underdog|armour|under armor shoes|neeraj chopra|under armor india|under armor|hovr|phantom|armor|hover|अंडर आर्मर|under armer|rock|bull|amour|heatgear|coldgear|heat gear|cold gear|tribase|infinite|spawn|charged|charge|underarms|underarm|mansory'
