@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+websockets
+pydantic
+httpx
+pyyaml
+python-dotenv
+numpy
+soundcard; sys_platform == "win32"
+google-api-python-client
+google-auth
+google-auth-oauthlib
+pypdf
+python-docx
+openpyxl

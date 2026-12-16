@@ -13,7 +13,10 @@ import wave
 import warnings
 
 import numpy as np
-import soundcard as sc
+try:
+    import soundcard as sc
+except Exception:  # noqa: BLE001 - headless/Linux servers have no audio device
+    sc = None
 
 # Loopback reports harmless "data discontinuity" whenever nothing is playing.
 warnings.filterwarnings("ignore", message="data discontinuity")
@@ -47,6 +50,8 @@ class SourceListener(threading.Thread):
         self.last_voice = 0.0        # time of the last loud block
 
     def _device(self):
+        if sc is None:
+            raise RuntimeError("Live audio capture requires running locally with soundcard.")
         if self.loopback:
             return sc.get_microphone(sc.default_speaker().name, include_loopback=True)
         return sc.default_microphone()
