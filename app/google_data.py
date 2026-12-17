@@ -5,6 +5,7 @@ hit Google APIs — answers come from the in-memory snapshot, which is what keep
 the live path inside the latency budget.
 """
 import json
+import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
@@ -44,6 +45,11 @@ def get_creds() -> Credentials:
         raise RuntimeError(
             f"Google OAuth file not found: {CLIENT_SECRET_FILE.name}. "
             "Create a Desktop OAuth client in Google Cloud Console and save it there (see README)."
+        )
+    if os.getenv("RENDER") or os.getenv("HEADLESS"):
+        raise RuntimeError(
+            "Google token.json is missing or expired on this server. "
+            "Run `app.cli auth` locally and update GOOGLE_TOKEN_JSON in Render Environment Variables."
         )
     flow = InstalledAppFlow.from_client_secrets_file(str(CLIENT_SECRET_FILE), SCOPES)
     creds = flow.run_local_server(port=0, prompt="consent")
