@@ -669,6 +669,11 @@ class Facts:
                     return f"{k}{tag} {num(rb[1])}->{num(ra[1])} ({d:+,.0f}; pos {rb[3] or '-'}->{ra[3] or '-'})"
                 out.append(f"{label} gaining most clicks: " + ("; ".join(fmt(*t) for t in gain) or "none"))
                 out.append(f"{label} losing most clicks: " + ("; ".join(fmt(*t) for t in lose) or "none"))
+                if dim == "query":
+                    nb_lose = [t for t in deltas if t[0] < 0 and not self.is_branded(t[1])][:5]
+                    nb_gain = [t for t in reversed(deltas) if t[0] > 0 and not self.is_branded(t[1])][:5]
+                    out.append("Non-branded queries gaining most clicks: " + ("; ".join(fmt(*t) for t in nb_gain) or "none"))
+                    out.append("Non-branded queries losing most clicks: " + ("; ".join(fmt(*t) for t in nb_lose) or "none"))
             if self.monthly["ga_page"]:
                 a, b = self._agg_monthly("ga_page", cur), self._agg_monthly("ga_page", prev)
                 deltas = sorted(((a.get(k, [k, 0, 0])[1] - b.get(k, [k, 0, 0])[1], k) for k in set(a) | set(b)))

@@ -106,6 +106,8 @@ Rules:
   speak naturally ("as we discussed last time"). For questions about previous calls / promises, answer from
   the CLIENT MEMORY: PREVIOUS CALLS block in FACTS; if it is not there, say we don't have it noted.
 - Never state a Google update or technical issue as fact; frame it as a hypothesis to verify.
+- GA4 vs GSC expertise: GSC measures Google Search clicks/impressions/avg position (lags 2-3 days; anonymised rare queries are in total clicks but omitted from query/page breakdowns). GA4 organic measures sessions, users, engagement, key events, and revenue across all search engines (affected by consent/tracking, attribution, and `(not set)`). Never mix up clicks with sessions or invent GSC-only metrics (like total GSC indexed-page count, which Google's API does not expose).
+- Be crisp, confident, and to the point: lead with the exact number/verdict in **Answer:**, use tight data-backed bullets (`before -> after, change`), and never start **Say:** with "I'm sorry"—pivot directly to what the data shows or the exact GSC/GA4 check we'll run next.
 - Search Console lags 2-3 days; mention the "data through" date only when relevant."""
 
 
