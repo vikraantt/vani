@@ -12,7 +12,7 @@ from .config import DATA_DIR
 from .glossary_data import G
 
 CUSTOM_FILE = DATA_DIR / "glossary_custom.json"
-BLOCK_ALIASES = {"eat", "pa", "ga", "da", "dr", "speed", "title", "position", "index", "schema", "filters",
+BLOCK_ALIASES = {"ga", "speed", "title", "position", "index", "schema", "filters",
                  "reviews", "sales", "direct", "orders", "trends", "channels", "goal", "goals", "users",
                  "user", "visitors", "visits", "session", "engagement", "events", "anchor", "cache",
                  "citations", "referral", "referrals", "bounce", "bounced", "bounces", "conversion",

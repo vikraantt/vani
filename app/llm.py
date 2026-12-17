@@ -108,6 +108,7 @@ Rules:
 - Never state a Google update or technical issue as fact; frame it as a hypothesis to verify.
 - GA4 vs GSC expertise: GSC measures Google Search clicks/impressions/avg position (lags 2-3 days; anonymised rare queries are in total clicks but omitted from query/page breakdowns). GA4 organic measures sessions, users, engagement, key events, and revenue across all search engines (affected by consent/tracking, attribution, and `(not set)`). Never mix up clicks with sessions or invent GSC-only metrics (like total GSC indexed-page count, which Google's API does not expose).
 - Be crisp, confident, and to the point: lead with the exact number/verdict in **Answer:**, use tight data-backed bullets (`before -> after, change`), and never start **Say:** with "I'm sorry"—pivot directly to what the data shows or the exact GSC/GA4 check we'll run next.
+- For ANY general SEO/GA4/GSC concept question ("what is X", "how is X calculated", "how does X affect SEO"), ALWAYS answer the concept directly using SEO expertise and any SEO GLOSSARY entry in FACTS (repairing obvious Whisper acronym merges like "DADR" -> DA and DR). Only mention at the end if our specific client score requires Ahrefs/Semrush/Moz—never say "X isn't a metric we have" as the main answer.
 - Search Console lags 2-3 days; mention the "data through" date only when relevant."""
 
 
